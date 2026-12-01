@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { uploadBlob, deleteBlob } from "@/lib/blob";
+import type { ActionState } from "@/lib/action-state";
 
 async function requireAdmin() {
   const session = await auth();
@@ -12,26 +13,29 @@ async function requireAdmin() {
   return session.user;
 }
 
-export async function addNewsPhoto(formData: FormData) {
+export async function addNewsPhoto(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const user = await requireAdmin();
 
   const file = formData.get("photo") as File | null;
-  if (!file || file.size === 0) throw new Error("Choose a photo or video to upload.");
+  if (!file || file.size === 0) return { error: "Choose a photo or video to upload." };
   const caption = ((formData.get("caption") as string) || "").trim() || null;
 
   const isVideo = file.type.startsWith("video/");
   const isPhoto = file.type.startsWith("image/");
   if (!isVideo && !isPhoto) {
-    throw new Error("Only photo or video files can be uploaded here.");
+    return { error: "Only photo or video files can be uploaded here." };
   }
 
   let url: string;
   try {
     url = await uploadBlob(`news-media/${Date.now()}-${file.name}`, file, file.type);
   } catch (e) {
-    throw new Error(
-      `Could not upload the file — file storage isn't configured yet (${(e as Error).message}).`,
-    );
+    return {
+      error: `Could not upload the file — file storage isn't configured yet (${(e as Error).message}).`,
+    };
   }
 
   const count = await prisma.newsPhoto.count();
@@ -50,7 +54,11 @@ export async function addNewsPhoto(formData: FormData) {
   redirect("/admin/news");
 }
 
-export async function deleteNewsPhoto(id: string) {
+export async function deleteNewsPhoto(
+  id: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
   await requireAdmin();
   const existing = await prisma.newsPhoto.findUnique({ where: { id } });
   await prisma.newsPhoto.delete({ where: { id } });
@@ -63,4 +71,5 @@ export async function deleteNewsPhoto(id: string) {
   }
   revalidatePath("/admin/news");
   revalidatePath("/news");
+  return undefined;
 }

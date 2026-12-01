@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import type { ActionState } from "@/lib/action-state";
 
 async function requireAdmin() {
   const session = await auth();
@@ -11,12 +12,15 @@ async function requireAdmin() {
   return session.user;
 }
 
-export async function saveTeacher(formData: FormData) {
+export async function saveTeacher(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   await requireAdmin();
 
   const id = (formData.get("id") as string) || undefined;
   const name = (formData.get("name") as string)?.trim();
-  if (!name) throw new Error("Name is required.");
+  if (!name) return { error: "Name is required." };
   const active = formData.get("active") === "on";
 
   if (id) {
@@ -30,13 +34,18 @@ export async function saveTeacher(formData: FormData) {
   redirect("/admin/teachers");
 }
 
-export async function deleteTeacher(id: string) {
+export async function deleteTeacher(
+  id: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
   await requireAdmin();
   try {
     await prisma.teacher.delete({ where: { id } });
   } catch {
-    throw new Error("This teacher has talks assigned — reassign or delete those first.");
+    return { error: "This teacher has talks assigned — reassign or delete those first." };
   }
   revalidatePath("/admin/teachers");
   revalidatePath("/upcoming-talks");
+  return undefined;
 }

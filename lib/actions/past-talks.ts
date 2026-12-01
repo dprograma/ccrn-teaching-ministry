@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import type { ActionState } from "@/lib/action-state";
 
 function slugify(s: string) {
   return s
@@ -19,12 +20,15 @@ async function requireAdmin() {
   return session.user;
 }
 
-export async function saveTalk(formData: FormData) {
+export async function saveTalk(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const user = await requireAdmin();
 
   const id = (formData.get("id") as string) || undefined;
   const title = (formData.get("title") as string)?.trim();
-  if (!title) throw new Error("Title is required.");
+  if (!title) return { error: "Title is required." };
 
   const speaker = ((formData.get("speaker") as string) || "").trim() || null;
   const scripture = ((formData.get("scripture") as string) || "").trim() || null;
@@ -36,7 +40,7 @@ export async function saveTalk(formData: FormData) {
 
   if (id) {
     const existing = await prisma.teaching.findUnique({ where: { id } });
-    if (!existing) throw new Error("Talk not found.");
+    if (!existing) return { error: "Talk not found." };
     await prisma.teaching.update({
       where: { id },
       data: {
@@ -78,9 +82,14 @@ export async function saveTalk(formData: FormData) {
   redirect("/admin/past-talks");
 }
 
-export async function deleteTalk(id: string) {
+export async function deleteTalk(
+  id: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
   await requireAdmin();
   await prisma.teaching.delete({ where: { id } });
   revalidatePath("/admin/past-talks");
   revalidatePath("/past-talks");
+  return undefined;
 }

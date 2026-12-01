@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { uploadBlob, deleteBlob } from "@/lib/blob";
+import type { ActionState } from "@/lib/action-state";
 
 async function requireAdmin() {
   const session = await auth();
@@ -15,33 +16,36 @@ async function requireAdmin() {
 const LANGUAGES = ["LATIN", "YORUBA", "IGBO", "HAUSA", "ENGLISH"] as const;
 const SECTIONS = ["STUDY", "WORSHIP"] as const;
 
-export async function saveRechargeEntry(formData: FormData) {
+export async function saveRechargeEntry(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const user = await requireAdmin();
 
   const id = (formData.get("id") as string) || undefined;
   const title = (formData.get("title") as string)?.trim();
-  if (!title) throw new Error("Title is required.");
+  if (!title) return { error: "Title is required." };
 
   const language = formData.get("language") as string;
   if (!LANGUAGES.includes(language as (typeof LANGUAGES)[number])) {
-    throw new Error("Choose a valid language.");
+    return { error: "Choose a valid language." };
   }
   const section = formData.get("section") as string;
   if (!SECTIONS.includes(section as (typeof SECTIONS)[number])) {
-    throw new Error("Choose a valid section.");
+    return { error: "Choose a valid section." };
   }
   const description = ((formData.get("description") as string) || "").trim();
   const published = formData.get("published") === "on";
   const isDefault = formData.get("isDefault") === "on";
   if (isDefault && !published) {
-    throw new Error("The background song must be published.");
+    return { error: "The background song must be published." };
   }
 
   let audioUrl: string | null = null;
   const audioFile = formData.get("audio") as File | null;
   if (audioFile && audioFile.size > 0) {
     if (!audioFile.type.startsWith("audio/")) {
-      throw new Error("Only musical/audio files can be uploaded here — not video.");
+      return { error: "Only musical/audio files can be uploaded here — not video." };
     }
     try {
       audioUrl = await uploadBlob(
@@ -50,15 +54,15 @@ export async function saveRechargeEntry(formData: FormData) {
         audioFile.type,
       );
     } catch (e) {
-      throw new Error(
-        `Could not upload the recording — file storage isn't configured yet (${(e as Error).message}).`,
-      );
+      return {
+        error: `Could not upload the recording — file storage isn't configured yet (${(e as Error).message}).`,
+      };
     }
   } else if (id) {
     const existing = await prisma.selahEntry.findUnique({ where: { id } });
     audioUrl = existing?.audioUrl ?? null;
   }
-  if (!audioUrl) throw new Error("Upload the ministry's recording.");
+  if (!audioUrl) return { error: "Upload the ministry's recording." };
 
   const data = {
     title,
@@ -96,7 +100,11 @@ export async function saveRechargeEntry(formData: FormData) {
   redirect("/admin/recharge-room");
 }
 
-export async function deleteRechargeEntry(id: string) {
+export async function deleteRechargeEntry(
+  id: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
   await requireAdmin();
   const existing = await prisma.selahEntry.findUnique({ where: { id } });
   await prisma.selahEntry.delete({ where: { id } });
@@ -110,4 +118,5 @@ export async function deleteRechargeEntry(id: string) {
   revalidatePath("/admin/recharge-room");
   revalidatePath("/recharge-room");
   if (existing?.isDefault) revalidatePath("/", "layout");
+  return undefined;
 }

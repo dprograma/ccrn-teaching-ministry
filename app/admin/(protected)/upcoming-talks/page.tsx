@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { deleteTalkAssignment } from "@/lib/actions/talk-assignments";
+import { DeleteButton } from "@/components/admin/delete-button";
 
 export const dynamic = "force-dynamic";
 
@@ -49,16 +50,7 @@ export default async function AdminUpcomingTalksPage() {
             >
               Edit
             </Link>
-            <form
-              action={async () => {
-                "use server";
-                await deleteTalkAssignment(a.id);
-              }}
-            >
-              <button className="px-3 py-1.5 rounded-full bg-claret/10 text-claret text-[12.5px] font-semibold">
-                Delete
-              </button>
-            </form>
+            <DeleteButton action={deleteTalkAssignment.bind(null, a.id)} />
           </div>
         ))}
       </div>

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import type { ActionState } from "@/lib/action-state";
 
 async function requireAdmin() {
   const session = await auth();
@@ -11,20 +12,23 @@ async function requireAdmin() {
   return session.user;
 }
 
-export async function saveTalkAssignment(formData: FormData) {
+export async function saveTalkAssignment(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
   const user = await requireAdmin();
 
   const id = (formData.get("id") as string) || undefined;
   const topic = (formData.get("topic") as string)?.trim();
-  if (!topic) throw new Error("Topic is required.");
+  if (!topic) return { error: "Topic is required." };
   const description = (formData.get("description") as string)?.trim();
-  if (!description) throw new Error("A brief description is required.");
+  if (!description) return { error: "A brief description is required." };
   const teacherId = formData.get("teacherId") as string;
-  if (!teacherId) throw new Error("Choose the teacher this talk is assigned to.");
+  if (!teacherId) return { error: "Choose the teacher this talk is assigned to." };
   const scheduledAtRaw = formData.get("scheduledAt") as string;
-  if (!scheduledAtRaw) throw new Error("Date and time of delivery is required.");
+  if (!scheduledAtRaw) return { error: "Date and time of delivery is required." };
   const scheduledAt = new Date(scheduledAtRaw);
-  if (Number.isNaN(scheduledAt.getTime())) throw new Error("Invalid date and time.");
+  if (Number.isNaN(scheduledAt.getTime())) return { error: "Invalid date and time." };
 
   const data = { topic, description, teacherId, scheduledAt };
 
@@ -39,9 +43,14 @@ export async function saveTalkAssignment(formData: FormData) {
   redirect("/admin/upcoming-talks");
 }
 
-export async function deleteTalkAssignment(id: string) {
+export async function deleteTalkAssignment(
+  id: string,
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
   await requireAdmin();
   await prisma.talkAssignment.delete({ where: { id } });
   revalidatePath("/admin/upcoming-talks");
   revalidatePath("/upcoming-talks");
+  return undefined;
 }

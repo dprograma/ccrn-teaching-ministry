@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
-import { addNewsPhoto, deleteNewsPhoto } from "@/lib/actions/news-photos";
+import { deleteNewsPhoto } from "@/lib/actions/news-photos";
+import { DeleteButton } from "@/components/admin/delete-button";
+import { NewsUploadForm } from "./news-upload-form";
 
 export const dynamic = "force-dynamic";
 
@@ -10,33 +12,7 @@ export default async function AdminNewsPage() {
     <div>
       <h1 className="font-display text-2xl font-semibold mb-5">News photos & videos</h1>
 
-      <form action={addNewsPhoto} className="border border-line rounded-xl p-4 mb-6 max-w-md space-y-3">
-        <div>
-          <label className="block text-[13px] font-semibold mb-1.5">Photo or video</label>
-          <input
-            type="file"
-            name="photo"
-            accept="image/*,video/*"
-            required
-            className="w-full text-sm"
-          />
-          <p className="text-[12px] text-muted mt-1">
-            The type is detected automatically from what you choose.
-          </p>
-        </div>
-        <div>
-          <label className="block text-[13px] font-semibold mb-1.5">
-            Caption <span className="text-muted font-normal">(optional)</span>
-          </label>
-          <input name="caption" className="w-full p-3 rounded-xl border border-line bg-card" />
-        </div>
-        <button
-          type="submit"
-          className="px-4 py-2 rounded-full bg-navy text-white text-[13.5px] font-semibold"
-        >
-          Upload
-        </button>
-      </form>
+      <NewsUploadForm />
 
       {media.length === 0 && <p className="text-muted text-sm">Nothing yet.</p>}
 
@@ -58,14 +34,7 @@ export default async function AdminNewsPage() {
             </div>
             <div className="p-2 flex items-center justify-between gap-2">
               <span className="text-[11.5px] text-muted truncate">{m.caption ?? "—"}</span>
-              <form
-                action={async () => {
-                  "use server";
-                  await deleteNewsPhoto(m.id);
-                }}
-              >
-                <button className="text-[11.5px] font-semibold text-claret">Delete</button>
-              </form>
+              <DeleteButton action={deleteNewsPhoto.bind(null, m.id)} />
             </div>
           </div>
         ))}

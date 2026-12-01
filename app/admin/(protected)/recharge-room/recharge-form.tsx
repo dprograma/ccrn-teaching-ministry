@@ -1,3 +1,6 @@
+"use client";
+
+import { useActionState } from "react";
 import { saveRechargeEntry } from "@/lib/actions/recharge-room";
 
 export function RechargeForm({
@@ -14,8 +17,10 @@ export function RechargeForm({
     isDefault: boolean;
   };
 }) {
+  const [state, formAction, pending] = useActionState(saveRechargeEntry, undefined);
+
   return (
-    <form action={saveRechargeEntry} className="space-y-5 max-w-xl">
+    <form action={formAction} className="space-y-5 max-w-xl">
       {entry && <input type="hidden" name="id" value={entry.id} />}
 
       <div>
@@ -101,11 +106,14 @@ export function RechargeForm({
         </span>
       </label>
 
+      {state?.error && <p className="text-claret text-sm">{state.error}</p>}
+
       <button
         type="submit"
-        className="px-5 py-3 rounded-full bg-navy text-white font-semibold text-[14.5px]"
+        disabled={pending}
+        className="px-5 py-3 rounded-full bg-navy text-white font-semibold text-[14.5px] disabled:opacity-60"
       >
-        Save
+        {pending ? "Saving…" : "Save"}
       </button>
     </form>
   );

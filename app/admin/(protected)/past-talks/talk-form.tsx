@@ -1,3 +1,6 @@
+"use client";
+
+import { useActionState } from "react";
 import { saveTalk } from "@/lib/actions/past-talks";
 
 export function TalkForm({
@@ -14,8 +17,10 @@ export function TalkForm({
     status: string;
   };
 }) {
+  const [state, formAction, pending] = useActionState(saveTalk, undefined);
+
   return (
-    <form action={saveTalk} className="space-y-5 max-w-2xl">
+    <form action={formAction} className="space-y-5 max-w-2xl">
       {talk && <input type="hidden" name="id" value={talk.id} />}
 
       <div>
@@ -98,11 +103,14 @@ export function TalkForm({
         </select>
       </div>
 
+      {state?.error && <p className="text-claret text-sm">{state.error}</p>}
+
       <button
         type="submit"
-        className="px-5 py-3 rounded-full bg-navy text-white font-semibold text-[14.5px]"
+        disabled={pending}
+        className="px-5 py-3 rounded-full bg-navy text-white font-semibold text-[14.5px] disabled:opacity-60"
       >
-        Save
+        {pending ? "Saving…" : "Save"}
       </button>
     </form>
   );

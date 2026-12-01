@@ -1,3 +1,6 @@
+"use client";
+
+import { useActionState } from "react";
 import { saveTeacher } from "@/lib/actions/teachers";
 
 export function TeacherForm({
@@ -5,8 +8,10 @@ export function TeacherForm({
 }: {
   teacher?: { id: string; name: string; active: boolean };
 }) {
+  const [state, formAction, pending] = useActionState(saveTeacher, undefined);
+
   return (
-    <form action={saveTeacher} className="space-y-5 max-w-xl">
+    <form action={formAction} className="space-y-5 max-w-xl">
       {teacher && <input type="hidden" name="id" value={teacher.id} />}
 
       <div>
@@ -26,11 +31,14 @@ export function TeacherForm({
         </span>
       </label>
 
+      {state?.error && <p className="text-claret text-sm">{state.error}</p>}
+
       <button
         type="submit"
-        className="px-5 py-3 rounded-full bg-navy text-white font-semibold text-[14.5px]"
+        disabled={pending}
+        className="px-5 py-3 rounded-full bg-navy text-white font-semibold text-[14.5px] disabled:opacity-60"
       >
-        Save
+        {pending ? "Saving…" : "Save"}
       </button>
     </form>
   );
