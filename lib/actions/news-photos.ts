@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { uploadBlob, deleteBlob } from "@/lib/blob";
+import { deleteBlob } from "@/lib/blob";
 import type { ActionState } from "@/lib/action-state";
 
 async function requireAdmin() {
@@ -19,30 +19,20 @@ export async function addNewsPhoto(
 ): Promise<ActionState> {
   const user = await requireAdmin();
 
-  const file = formData.get("photo") as File | null;
-  if (!file || file.size === 0) return { error: "Choose a photo or video to upload." };
+  // The photo/video is uploaded directly from the browser to Blob storage
+  // (see NewsUploadForm + /api/news-upload) — this action only ever
+  // receives the resulting URL, never the file itself, so there is no
+  // server-action body-size limit to run into with a real video.
+  const url = (formData.get("url") as string)?.trim();
+  if (!url) return { error: "Choose a photo or video to upload." };
+  const mediaType = formData.get("mediaType") === "VIDEO" ? "VIDEO" : "PHOTO";
   const caption = ((formData.get("caption") as string) || "").trim() || null;
-
-  const isVideo = file.type.startsWith("video/");
-  const isPhoto = file.type.startsWith("image/");
-  if (!isVideo && !isPhoto) {
-    return { error: "Only photo or video files can be uploaded here." };
-  }
-
-  let url: string;
-  try {
-    url = await uploadBlob(`news-media/${Date.now()}-${file.name}`, file, file.type);
-  } catch (e) {
-    return {
-      error: `Could not upload the file — file storage isn't configured yet (${(e as Error).message}).`,
-    };
-  }
 
   const count = await prisma.newsPhoto.count();
   await prisma.newsPhoto.create({
     data: {
       url,
-      type: isVideo ? "VIDEO" : "PHOTO",
+      type: mediaType,
       caption,
       position: count,
       createdById: user.id,

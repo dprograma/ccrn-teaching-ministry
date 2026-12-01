@@ -1,20 +1,12 @@
-import { put, del } from "@vercel/blob";
+import { del } from "@vercel/blob";
 
 /**
- * Thin wrapper around Vercel Blob, used for the only files this site serves
- * itself: uploaded book covers, the ministry's own Selah recordings, and
- * news photos. Everything else (Selah embeds) links to the official source
- * instead of being hosted here.
+ * Deletion helper for Vercel Blob. Uploads themselves go straight from the
+ * browser to Blob storage (see /api/recharge-upload, /api/news-upload, and
+ * the client-side `upload()` calls in the admin forms) rather than through
+ * a server action — that avoids the Server Action body-size limit, which a
+ * real audio recording or video clip would otherwise exceed.
  */
-export async function uploadBlob(path: string, file: File | Blob, contentType?: string) {
-  const result = await put(path, file, {
-    access: "public",
-    addRandomSuffix: true,
-    contentType,
-  });
-  return result.url;
-}
-
 export async function deleteBlob(url: string) {
   await del(url);
 }

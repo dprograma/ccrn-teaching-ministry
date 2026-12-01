@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { uploadBlob, deleteBlob } from "@/lib/blob";
+import { deleteBlob } from "@/lib/blob";
 import type { ActionState } from "@/lib/action-state";
 
 async function requireAdmin() {
@@ -41,24 +41,13 @@ export async function saveRechargeEntry(
     return { error: "The background song must be published." };
   }
 
-  let audioUrl: string | null = null;
-  const audioFile = formData.get("audio") as File | null;
-  if (audioFile && audioFile.size > 0) {
-    if (!audioFile.type.startsWith("audio/")) {
-      return { error: "Only musical/audio files can be uploaded here — not video." };
-    }
-    try {
-      audioUrl = await uploadBlob(
-        `selah-audio/${Date.now()}-${audioFile.name}`,
-        audioFile,
-        audioFile.type,
-      );
-    } catch (e) {
-      return {
-        error: `Could not upload the recording — file storage isn't configured yet (${(e as Error).message}).`,
-      };
-    }
-  } else if (id) {
+  // The audio file is uploaded directly from the browser to Blob storage
+  // (see RechargeForm + /api/recharge-upload) — this action only ever
+  // receives the resulting URL, never the file itself, so there is no
+  // server-action body-size limit to run into with a real recording.
+  const uploadedAudioUrl = (formData.get("audioUrl") as string)?.trim();
+  let audioUrl: string | null = uploadedAudioUrl || null;
+  if (!audioUrl && id) {
     const existing = await prisma.selahEntry.findUnique({ where: { id } });
     audioUrl = existing?.audioUrl ?? null;
   }

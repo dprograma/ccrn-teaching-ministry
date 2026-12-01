@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { upload } from "@vercel/blob/client";
 import { saveRechargeEntry } from "@/lib/actions/recharge-room";
 
 export function RechargeForm({
@@ -18,10 +19,35 @@ export function RechargeForm({
   };
 }) {
   const [state, formAction, pending] = useActionState(saveRechargeEntry, undefined);
+  const [audioUrl, setAudioUrl] = useState(entry?.audioUrl ?? "");
+  const [uploading, setUploading] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    setUploading(true);
+    setUploadPct(0);
+    try {
+      const result = await upload(file.name, file, {
+        access: "public",
+        handleUploadUrl: "/api/recharge-upload",
+        onUploadProgress: ({ percentage }) => setUploadPct(percentage),
+      });
+      setAudioUrl(result.url);
+    } catch (err) {
+      setUploadError((err as Error).message || "Could not upload the recording.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   return (
     <form action={formAction} className="space-y-5 max-w-xl">
       {entry && <input type="hidden" name="id" value={entry.id} />}
+      <input type="hidden" name="audioUrl" value={audioUrl} />
 
       <div>
         <label className="block text-[13px] font-semibold mb-1.5">Title</label>
@@ -80,8 +106,18 @@ export function RechargeForm({
             (musical/audio files only — only the ministry&rsquo;s own copyrighted-free material)
           </span>
         </label>
-        {entry?.audioUrl && <audio controls src={entry.audioUrl} className="w-full mb-2" />}
-        <input type="file" name="audio" accept="audio/*" className="w-full text-sm" />
+        {audioUrl && !uploading && <audio controls src={audioUrl} className="w-full mb-2" />}
+        {uploading && (
+          <div className="text-[13px] text-muted mb-2">Uploading… {Math.round(uploadPct)}%</div>
+        )}
+        <input
+          type="file"
+          accept="audio/*"
+          onChange={handleFileChange}
+          disabled={uploading}
+          className="w-full text-sm"
+        />
+        {uploadError && <p className="text-claret text-[12.5px] mt-1">{uploadError}</p>}
       </div>
 
       <label className="flex items-center gap-2.5">
@@ -110,10 +146,10 @@ export function RechargeForm({
 
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || uploading}
         className="px-5 py-3 rounded-full bg-navy text-white font-semibold text-[14.5px] disabled:opacity-60"
       >
-        {pending ? "Saving…" : "Save"}
+        {uploading ? "Uploading…" : pending ? "Saving…" : "Save"}
       </button>
     </form>
   );
