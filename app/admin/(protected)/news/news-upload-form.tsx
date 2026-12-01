@@ -46,8 +46,9 @@ export function NewsUploadForm() {
           <div className="text-[13px] text-muted mb-1.5">Uploading… {Math.round(uploadPct)}%</div>
         )}
         {url && !uploading && (
-          <div className="text-[13px] text-ok mb-1.5">
-            Uploaded ({mediaType === "VIDEO" ? "video" : "photo"}) ✓
+          <div className="text-[13px] text-ok font-semibold mb-1.5">
+            {mediaType === "VIDEO" ? "Video" : "Photo"} uploaded ✓ — not saved yet. Click
+            &ldquo;Add to gallery&rdquo; below to publish it.
           </div>
         )}
         <input
@@ -74,7 +75,7 @@ export function NewsUploadForm() {
         disabled={pending || uploading}
         className="px-4 py-2 rounded-full bg-navy text-white text-[13.5px] font-semibold disabled:opacity-60"
       >
-        {uploading ? "Uploading…" : pending ? "Saving…" : "Upload"}
+        {uploading ? "Uploading…" : pending ? "Saving…" : "Add to gallery"}
       </button>
     </form>
   );

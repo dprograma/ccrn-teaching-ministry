@@ -106,7 +106,15 @@ export function RechargeForm({
             (musical/audio files only — only the ministry&rsquo;s own copyrighted-free material)
           </span>
         </label>
-        {audioUrl && !uploading && <audio controls src={audioUrl} className="w-full mb-2" />}
+        {audioUrl && !uploading && (
+          <div className="mb-2">
+            <audio controls src={audioUrl} className="w-full mb-1.5" />
+            <p className="text-[12.5px] text-ok font-semibold">
+              Recording uploaded ✓ — this is not saved yet. Fill in the details below and click
+              Save to publish it.
+            </p>
+          </div>
+        )}
         {uploading && (
           <div className="text-[13px] text-muted mb-2">Uploading… {Math.round(uploadPct)}%</div>
         )}
