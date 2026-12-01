@@ -25,7 +25,7 @@ function TrackLink({
   return (
     <Link
       href={href}
-      className="relative block w-full text-left border border-line rounded-2xl overflow-hidden bg-card p-[18px]"
+      className="card-link relative block w-full text-left border border-line rounded-2xl overflow-hidden bg-card p-[18px]"
     >
       <div className="absolute left-0 top-0 bottom-0 w-1" style={{ background: color }} aria-hidden="true" />
       <span className="block text-[10.5px] font-bold tracking-[0.16em] uppercase" style={{ color }}>

@@ -15,7 +15,7 @@ export function Tile({
   return (
     <Link
       href={href}
-      className="bg-card border border-line rounded-2xl px-3.5 py-4 flex flex-col items-start gap-2.5 text-left min-h-[106px]"
+      className="card-link bg-card border border-line rounded-2xl px-3.5 py-4 flex flex-col items-start gap-2.5 text-left min-h-[106px]"
     >
       <span className="w-[38px] h-[38px] rounded-[11px] bg-navy text-goldl grid place-items-center">
         {icon}

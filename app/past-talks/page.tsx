@@ -44,7 +44,7 @@ export default async function PastTalksPage() {
           <Link
             key={t.id}
             href={`/past-talks/${t.slug}`}
-            className="block w-full text-left bg-card border border-line rounded-2xl p-[17px]"
+            className="card-link block w-full text-left bg-card border border-line rounded-2xl p-[17px]"
           >
             <div className="flex items-center gap-2 text-[12px] text-muted font-semibold mb-1">
               {t.publishedAt && (

@@ -18,7 +18,7 @@ function EntryRow({ entry }: { entry: PlayableEntry }) {
   const isCurrent = current?.id === entry.id;
 
   return (
-    <div className="flex items-center gap-3 bg-card border border-line rounded-2xl px-4 py-3 mb-2">
+    <div className="card-link flex items-center gap-3 bg-card border border-line rounded-2xl px-4 py-3 mb-2">
       <button
         onClick={() => (isCurrent ? toggle() : play(entry))}
         aria-label={isCurrent && playing ? "Pause" : "Play"}
@@ -71,8 +71,8 @@ export function RechargeBrowser({
       <div className="flex flex-wrap gap-2 my-5">
         <button
           onClick={() => setLang(null)}
-          className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border ${
-            lang === null ? "bg-navy text-white border-navy" : "bg-card border-line text-ink"
+          className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors ${
+            lang === null ? "bg-navy text-white border-navy" : "bg-card border-line text-ink hover:bg-soft"
           }`}
         >
           All languages
@@ -81,8 +81,8 @@ export function RechargeBrowser({
           <button
             key={l}
             onClick={() => setLang(l)}
-            className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border ${
-              lang === l ? "bg-navy text-white border-navy" : "bg-card border-line text-ink"
+            className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors ${
+              lang === l ? "bg-navy text-white border-navy" : "bg-card border-line text-ink hover:bg-soft"
             }`}
           >
             {LANGUAGE_LABEL[l]}

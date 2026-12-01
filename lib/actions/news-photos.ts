@@ -16,21 +16,33 @@ export async function addNewsPhoto(formData: FormData) {
   const user = await requireAdmin();
 
   const file = formData.get("photo") as File | null;
-  if (!file || file.size === 0) throw new Error("Choose a photo to upload.");
+  if (!file || file.size === 0) throw new Error("Choose a photo or video to upload.");
   const caption = ((formData.get("caption") as string) || "").trim() || null;
+
+  const isVideo = file.type.startsWith("video/");
+  const isPhoto = file.type.startsWith("image/");
+  if (!isVideo && !isPhoto) {
+    throw new Error("Only photo or video files can be uploaded here.");
+  }
 
   let url: string;
   try {
-    url = await uploadBlob(`news-photos/${Date.now()}-${file.name}`, file, file.type);
+    url = await uploadBlob(`news-media/${Date.now()}-${file.name}`, file, file.type);
   } catch (e) {
     throw new Error(
-      `Could not upload the photo — file storage isn't configured yet (${(e as Error).message}).`,
+      `Could not upload the file — file storage isn't configured yet (${(e as Error).message}).`,
     );
   }
 
   const count = await prisma.newsPhoto.count();
   await prisma.newsPhoto.create({
-    data: { url, caption, position: count, createdById: user.id },
+    data: {
+      url,
+      type: isVideo ? "VIDEO" : "PHOTO",
+      caption,
+      position: count,
+      createdById: user.id,
+    },
   });
 
   revalidatePath("/admin/news");

@@ -10,7 +10,7 @@ const LINKS = [
   { href: "/admin/upcoming-talks", label: "Upcoming Talks" },
   { href: "/admin/teachers", label: "Teach the Teacher" },
   { href: "/admin/recharge-room", label: "Recharge Room" },
-  { href: "/admin/news", label: "News photos" },
+  { href: "/admin/news", label: "News photos & videos" },
 ];
 
 export function AdminShell({

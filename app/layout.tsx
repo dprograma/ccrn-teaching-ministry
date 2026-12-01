@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Source_Serif_4, Inter } from "next/font/google";
 import "./globals.css";
+import { prisma } from "@/lib/db";
 import { PlayerProvider } from "@/components/selah/player-context";
 import { SiteChrome } from "@/components/site-chrome";
+import type { PlayableEntry } from "@/lib/selah/types";
 
 const fraunces = Fraunces({
   variable: "--font-fraunces",
@@ -40,18 +42,40 @@ export const viewport: Viewport = {
   themeColor: "#13294B",
 };
 
-export default function RootLayout({
+async function getDefaultTrack(): Promise<PlayableEntry | null> {
+  try {
+    const entry = await prisma.selahEntry.findFirst({
+      where: { isDefault: true, published: true },
+    });
+    if (!entry) return null;
+    return {
+      id: entry.id,
+      title: entry.title,
+      language: entry.language,
+      description: entry.description,
+      sourceType: entry.sourceType,
+      embedUrl: entry.embedUrl,
+      audioUrl: entry.audioUrl,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const defaultTrack = await getDefaultTrack();
+
   return (
     <html
       lang="en"
       className={`${fraunces.variable} ${sourceSerif.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-bg text-ink">
-        <PlayerProvider>
+        <PlayerProvider initialTrack={defaultTrack}>
           <SiteChrome>{children}</SiteChrome>
         </PlayerProvider>
       </body>

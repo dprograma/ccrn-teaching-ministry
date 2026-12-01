@@ -44,8 +44,9 @@ export default async function RechargeRoomPage() {
           has just been said. That is what this page is for.
         </p>
         <p className="font-serif text-[17px] leading-relaxed">
-          Nothing plays until you ask it to. Tap once to begin, and it will keep playing while you
-          move through the site.
+          A background song may already be playing softly as you browse the site — pause it any
+          time with the small player at the bottom of the screen. Tap any track below to choose
+          something else; it will keep playing on a loop while you move through the site.
         </p>
       </div>
 

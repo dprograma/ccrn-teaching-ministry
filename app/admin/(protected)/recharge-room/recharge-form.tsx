@@ -9,10 +9,9 @@ export function RechargeForm({
     language: string;
     section: string;
     description: string;
-    sourceType: string;
-    embedUrl: string | null;
     audioUrl: string | null;
     published: boolean;
+    isDefault: boolean;
   };
 }) {
   return (
@@ -42,7 +41,7 @@ export function RechargeForm({
           </select>
         </div>
         <div>
-          <label className="block text-[13px] font-semibold mb-1.5">Language</label>
+          <label className="block text-[13px] font-semibold mb-1.5">Category</label>
           <select
             name="language"
             defaultValue={entry?.language ?? "ENGLISH"}
@@ -69,50 +68,37 @@ export function RechargeForm({
         />
       </div>
 
-      <div className="border border-line rounded-xl p-4 space-y-4">
-        <div>
-          <label className="block text-[13px] font-semibold mb-1.5">Source</label>
-          <select
-            name="sourceType"
-            defaultValue={entry?.sourceType ?? "EMBED"}
-            className="w-full p-3 rounded-xl border border-line bg-card"
-          >
-            <option value="EMBED">Official link (YouTube, Spotify, the artist&rsquo;s channel)</option>
-            <option value="HOSTED">The ministry&rsquo;s own recording (uploaded here)</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-[13px] font-semibold mb-1.5">
-            Official link <span className="text-muted font-normal">(required if Source is &ldquo;Official link&rdquo;)</span>
-          </label>
-          <input
-            name="embedUrl"
-            type="url"
-            placeholder="https://www.youtube.com/watch?v=…"
-            defaultValue={entry?.embedUrl ?? ""}
-            className="w-full p-3 rounded-xl border border-line bg-card"
-          />
-        </div>
-
-        <div>
-          <label className="block text-[13px] font-semibold mb-1.5">
-            Upload recording{" "}
-            <span className="text-muted font-normal">
-              (required if Source is &ldquo;the ministry&rsquo;s own recording&rdquo; — only the
-              ministry&rsquo;s own copyrighted-free material)
-            </span>
-          </label>
-          {entry?.audioUrl && (
-            <audio controls src={entry.audioUrl} className="w-full mb-2" />
-          )}
-          <input type="file" name="audio" accept="audio/*" className="w-full text-sm" />
-        </div>
+      <div className="border border-line rounded-xl p-4 space-y-2">
+        <label className="block text-[13px] font-semibold mb-1.5">
+          Upload recording{" "}
+          <span className="text-muted font-normal">
+            (musical/audio files only — only the ministry&rsquo;s own copyrighted-free material)
+          </span>
+        </label>
+        {entry?.audioUrl && <audio controls src={entry.audioUrl} className="w-full mb-2" />}
+        <input type="file" name="audio" accept="audio/*" className="w-full text-sm" />
       </div>
 
       <label className="flex items-center gap-2.5">
         <input type="checkbox" name="published" defaultChecked={entry?.published ?? false} />
         <span className="text-[13.5px] font-semibold">Published (visible on the Recharge Room page)</span>
+      </label>
+
+      <label className="flex items-start gap-2.5 bg-soft border border-line rounded-xl p-3.5">
+        <input
+          type="checkbox"
+          name="isDefault"
+          defaultChecked={entry?.isDefault ?? false}
+          className="mt-0.5"
+        />
+        <span className="text-[13.5px] font-semibold leading-snug">
+          Set as the site&rsquo;s background song{" "}
+          <span className="block text-muted font-normal text-[12.5px] mt-0.5">
+            Plays automatically, on a loop, across the whole site (not the admin area). Only one
+            entry can be the background song at a time — checking this unchecks any other. Must
+            also be published.
+          </span>
+        </span>
       </label>
 
       <button

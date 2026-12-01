@@ -31,49 +31,60 @@ export async function saveRechargeEntry(formData: FormData) {
     throw new Error("Choose a valid section.");
   }
   const description = ((formData.get("description") as string) || "").trim();
-  const sourceType = formData.get("sourceType") === "HOSTED" ? "HOSTED" : "EMBED";
   const published = formData.get("published") === "on";
-
-  let embedUrl: string | null = null;
-  let audioUrl: string | null = null;
-
-  if (sourceType === "EMBED") {
-    embedUrl = ((formData.get("embedUrl") as string) || "").trim();
-    if (!embedUrl) throw new Error("An official link is required for an embedded entry.");
-  } else {
-    const audioFile = formData.get("audio") as File | null;
-    if (audioFile && audioFile.size > 0) {
-      try {
-        audioUrl = await uploadBlob(
-          `selah-audio/${Date.now()}-${audioFile.name}`,
-          audioFile,
-          audioFile.type,
-        );
-      } catch (e) {
-        throw new Error(
-          `Could not upload the recording — file storage isn't configured yet (${(e as Error).message}).`,
-        );
-      }
-    } else if (id) {
-      const existing = await prisma.selahEntry.findUnique({ where: { id } });
-      audioUrl = existing?.audioUrl ?? null;
-    }
-    if (!audioUrl) throw new Error("Upload the ministry's recording for a hosted entry.");
+  const isDefault = formData.get("isDefault") === "on";
+  if (isDefault && !published) {
+    throw new Error("The background song must be published.");
   }
+
+  let audioUrl: string | null = null;
+  const audioFile = formData.get("audio") as File | null;
+  if (audioFile && audioFile.size > 0) {
+    if (!audioFile.type.startsWith("audio/")) {
+      throw new Error("Only musical/audio files can be uploaded here — not video.");
+    }
+    try {
+      audioUrl = await uploadBlob(
+        `selah-audio/${Date.now()}-${audioFile.name}`,
+        audioFile,
+        audioFile.type,
+      );
+    } catch (e) {
+      throw new Error(
+        `Could not upload the recording — file storage isn't configured yet (${(e as Error).message}).`,
+      );
+    }
+  } else if (id) {
+    const existing = await prisma.selahEntry.findUnique({ where: { id } });
+    audioUrl = existing?.audioUrl ?? null;
+  }
+  if (!audioUrl) throw new Error("Upload the ministry's recording.");
 
   const data = {
     title,
     language: language as (typeof LANGUAGES)[number],
     section: section as (typeof SECTIONS)[number],
     description,
-    sourceType: sourceType as "EMBED" | "HOSTED",
-    embedUrl,
+    sourceType: "HOSTED" as const,
+    embedUrl: null,
     audioUrl,
     published,
   };
 
-  if (id) {
-    await prisma.selahEntry.update({ where: { id }, data });
+  if (isDefault) {
+    await prisma.$transaction(async (tx) => {
+      await tx.selahEntry.updateMany({ where: { isDefault: true }, data: { isDefault: false } });
+      if (id) {
+        await tx.selahEntry.update({ where: { id }, data: { ...data, isDefault: true } });
+      } else {
+        const count = await tx.selahEntry.count();
+        await tx.selahEntry.create({
+          data: { ...data, position: count, createdById: user.id, isDefault: true },
+        });
+      }
+    });
+  } else if (id) {
+    await prisma.selahEntry.update({ where: { id }, data: { ...data, isDefault: false } });
   } else {
     const count = await prisma.selahEntry.count();
     await prisma.selahEntry.create({ data: { ...data, position: count, createdById: user.id } });
@@ -81,6 +92,7 @@ export async function saveRechargeEntry(formData: FormData) {
 
   revalidatePath("/admin/recharge-room");
   revalidatePath("/recharge-room");
+  revalidatePath("/", "layout");
   redirect("/admin/recharge-room");
 }
 
@@ -97,4 +109,5 @@ export async function deleteRechargeEntry(id: string) {
   }
   revalidatePath("/admin/recharge-room");
   revalidatePath("/recharge-room");
+  if (existing?.isDefault) revalidatePath("/", "layout");
 }

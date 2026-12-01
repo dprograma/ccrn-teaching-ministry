@@ -50,7 +50,7 @@ export function QaSearch({ items }: { items: QaItem[] }) {
                 <Link
                   key={f.id}
                   href={`/qa/${f.id}`}
-                  className="flex gap-3 items-start w-full text-left bg-card border border-line rounded-2xl p-3.5"
+                  className="card-link flex gap-3 items-start w-full text-left bg-card border border-line rounded-2xl p-3.5"
                 >
                   <span className="w-[29px] h-[29px] rounded-full bg-navy text-goldl grid place-items-center font-display font-bold text-[17px] shrink-0">
                     {f.n}

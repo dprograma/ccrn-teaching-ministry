@@ -22,7 +22,7 @@ export default function WorkshopPage() {
           <Link
             key={s.n}
             href={`/school/workshop/${s.n}`}
-            className="block w-full text-left bg-card border border-line rounded-2xl p-[17px]"
+            className="card-link block w-full text-left bg-card border border-line rounded-2xl p-[17px]"
           >
             <span className="block text-[10.5px] font-bold tracking-[0.14em] uppercase text-claret">
               Session {s.n}

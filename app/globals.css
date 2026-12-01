@@ -60,6 +60,7 @@
 
 html {
   scroll-padding-top: 90px;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -75,6 +76,33 @@ h1, h2, h3, h4 {
 ::selection {
   background: var(--goldl);
   color: #141A24;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Consistent, subtle hover affordance for clickable cards across the site —
+   a small lift and a shadow, never a colour or layout change. */
+.card-link {
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+.card-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -12px rgba(19, 41, 75, 0.22);
+  border-color: var(--gold);
+}
+.card-link:active {
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-link {
+    transition: none;
+  }
+  .card-link:hover {
+    transform: none;
+  }
 }
 
 @media print {

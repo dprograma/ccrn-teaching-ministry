@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { youtubeId } from "@/lib/selah/youtube";
 import type { PlayableEntry } from "@/lib/selah/types";
 
@@ -97,30 +98,25 @@ function loadYouTubeApi(onReady: () => void) {
   }
 }
 
-export function PlayerProvider({ children }: { children: ReactNode }) {
+export function PlayerProvider({
+  children,
+  initialTrack = null,
+}: {
+  children: ReactNode;
+  initialTrack?: PlayableEntry | null;
+}) {
   const [current, setCurrent] = useState<PlayableEntry | null>(null);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolumeState] = useState(80);
   const [kind, setKind] = useState<PlayerState["kind"]>("none");
   const [hydrated, setHydrated] = useState(false);
+  const pathname = usePathname();
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ytRef = useRef<YTPlayer | null>(null);
   const ytHostRef = useRef<HTMLDivElement | null>(null);
   const ytReadyRef = useRef(false);
   const pendingVideoId = useRef<string | null>(null);
-
-  // Restore the last choice on mount, paused — never auto-play. This has to
-  // run in an effect (not during render) since the stored value can only
-  // differ from the server-rendered default after hydration, or React would
-  // flag a client/server mismatch.
-  useEffect(() => {
-    const stored = loadStored();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration restore from localStorage, see comment above
-    setCurrent(stored.entry);
-    setVolumeState(stored.volume);
-    setHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (hydrated) persist(current, volume);
@@ -174,7 +170,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         if (audio) {
           audio.src = entry.audioUrl;
           audio.volume = volume / 100;
-          void audio.play().then(() => setPlaying(true));
+          audio
+            .play()
+            .then(() => setPlaying(true))
+            .catch(() => {
+              // Autoplay was blocked (no user gesture yet — e.g. the very
+              // first page load). Start as soon as the visitor interacts
+              // with the page at all, anywhere.
+              const resume = () => {
+                audio
+                  .play()
+                  .then(() => setPlaying(true))
+                  .catch(() => {});
+              };
+              window.addEventListener("pointerdown", resume, { once: true });
+              window.addEventListener("keydown", resume, { once: true });
+            });
         }
         return;
       }
@@ -196,6 +207,28 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     },
     [ensureYtPlayer, volume],
   );
+
+  // Restore the last choice on mount, paused — never auto-play over a
+  // choice the visitor already made. This has to run in an effect (not
+  // during render) since the stored value can only differ from the
+  // server-rendered default after hydration, or React would flag a
+  // client/server mismatch.
+  //
+  // If there's nothing stored, fall back to the site's background song
+  // (passed down from the server) and try to start it automatically —
+  // except in the admin area, which should stay quiet.
+  useEffect(() => {
+    const stored = loadStored();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration restore from localStorage, see comment above
+    setVolumeState(stored.volume);
+    if (stored.entry) {
+      setCurrent(stored.entry);
+    } else if (initialTrack && !pathname?.startsWith("/admin")) {
+      play(initialTrack);
+    }
+    setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only ever run once, on mount
+  }, []);
 
   const toggle = useCallback(() => {
     if (kind === "audio") {
@@ -245,7 +278,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           changes so playback never restarts when the visitor navigates. */}
       <audio
         ref={audioRef}
-        onEnded={() => setPlaying(false)}
+        loop
         onPause={() => setPlaying(false)}
         onPlay={() => setPlaying(true)}
         className="hidden"

@@ -10,7 +10,7 @@ function ThemeCard({ theme }: { theme: Theme }) {
   return (
     <Link
       href={`/bible-study/${theme.id}`}
-      className="relative block w-full border border-line rounded-2xl overflow-hidden bg-card p-4"
+      className="card-link relative block w-full border border-line rounded-2xl overflow-hidden bg-card p-4"
     >
       <div
         className="absolute left-0 top-0 bottom-0 w-1"

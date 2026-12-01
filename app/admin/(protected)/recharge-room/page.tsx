@@ -30,10 +30,16 @@ export default async function AdminRechargeRoomPage() {
             className="flex items-center gap-3 bg-card border border-line rounded-xl p-3.5"
           >
             <div className="min-w-0 flex-1">
-              <div className="font-semibold text-[15px] truncate">{e.title}</div>
+              <div className="font-semibold text-[15px] truncate flex items-center gap-2">
+                {e.title}
+                {e.isDefault && (
+                  <span className="text-[10px] font-bold tracking-[0.08em] uppercase px-2 py-0.5 rounded-full bg-gold/15 text-gold shrink-0">
+                    Background song
+                  </span>
+                )}
+              </div>
               <div className="text-[12px] text-muted mt-0.5">
                 {e.section === "STUDY" ? "Study" : "Worship"} · {e.language} ·{" "}
-                {e.sourceType === "HOSTED" ? "Our own recording" : "Official embed"} ·{" "}
                 <span className={e.published ? "text-ok" : "text-claret"}>
                   {e.published ? "Published" : "Unpublished"}
                 </span>

@@ -128,6 +128,9 @@ model SelahEntry {
   audioUrl    String? // required when sourceType = HOSTED (our own storage)
   position    Int             @default(0)
   published   Boolean         @default(false)
+  // The one entry (if any) that plays as the site's background music.
+  // Only ever set on a published, HOSTED (uploaded audio) entry.
+  isDefault   Boolean         @default(false)
 
   createdById String?
   createdBy   AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)
@@ -135,15 +138,22 @@ model SelahEntry {
   updatedAt   DateTime   @updatedAt
 
   @@index([section, language, published])
+  @@index([isDefault])
 }
 
-// ── News photos ───────────────────────────────────────────────
+// ── News photos & videos ────────────────────────────────────────
+
+enum NewsMediaType {
+  PHOTO
+  VIDEO
+}
 
 model NewsPhoto {
-  id       String  @id @default(cuid())
+  id       String        @id @default(cuid())
   url      String
+  type     NewsMediaType @default(PHOTO)
   caption  String?
-  position Int     @default(0)
+  position Int           @default(0)
 
   createdById String?
   createdBy   AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)

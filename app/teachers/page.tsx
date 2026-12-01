@@ -23,7 +23,7 @@ export default function TeachersPage() {
 
       <Link
         href="/teachers/seven-ways"
-        className="block w-full text-left bg-navy text-white rounded-2xl p-5 mb-5"
+        className="card-link block w-full text-left bg-navy text-white rounded-2xl p-5 mb-5"
       >
         <span className="block text-[10.5px] font-bold tracking-[0.14em] uppercase text-goldl">
           Module 1 · Foundation
@@ -42,7 +42,7 @@ export default function TeachersPage() {
           <Link
             key={m.n}
             href={`/teachers/${m.n}`}
-            className="block w-full text-left bg-card border border-line rounded-2xl p-[17px]"
+            className="card-link block w-full text-left bg-card border border-line rounded-2xl p-[17px]"
           >
             <span
               className="block text-[10.5px] font-bold tracking-[0.14em] uppercase"
