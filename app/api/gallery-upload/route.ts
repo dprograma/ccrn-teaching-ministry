@@ -22,7 +22,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         };
       },
       onUploadCompleted: async () => {
-        // No-op: the admin form creates the News entry itself once the
+        // No-op: the admin form creates the Gallery entry itself once the
         // upload finishes, rather than via this webhook (which can't
         // reach a local dev server anyway).
       },

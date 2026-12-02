@@ -2,9 +2,17 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { QaItem } from "@/lib/content/types";
 
-export function QaSearch({ items }: { items: QaItem[] }) {
+export type DisplayQaItem = {
+  id: string;
+  cat: string;
+  n: number;
+  q: string;
+  a: string;
+  p: string[];
+};
+
+export function QaSearch({ items }: { items: DisplayQaItem[] }) {
   const [q, setQ] = useState("");
 
   const groups = useMemo(() => {
@@ -12,7 +20,7 @@ export function QaSearch({ items }: { items: QaItem[] }) {
     const filtered = needle
       ? items.filter((f) => `${f.q} ${f.a} ${f.p.join(" ")}`.toLowerCase().includes(needle))
       : items;
-    const byCat = new Map<string, QaItem[]>();
+    const byCat = new Map<string, DisplayQaItem[]>();
     for (const f of filtered) {
       const list = byCat.get(f.cat) ?? [];
       list.push(f);

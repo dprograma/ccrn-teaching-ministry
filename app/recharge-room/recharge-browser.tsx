@@ -48,22 +48,12 @@ function EntryRow({ entry }: { entry: PlayableEntry }) {
   );
 }
 
-export function RechargeBrowser({
-  study,
-  worship,
-}: {
-  study: PlayableEntry[];
-  worship: PlayableEntry[];
-}) {
+export function RechargeBrowser({ entries }: { entries: PlayableEntry[] }) {
   const [lang, setLang] = useState<string | null>(null);
 
-  const filteredStudy = useMemo(
-    () => (lang ? study.filter((e) => e.language === lang) : study),
-    [study, lang],
-  );
-  const filteredWorship = useMemo(
-    () => (lang ? worship.filter((e) => e.language === lang) : worship),
-    [worship, lang],
+  const filtered = useMemo(
+    () => (lang ? entries.filter((e) => e.language === lang) : entries),
+    [entries, lang],
   );
 
   return (
@@ -90,30 +80,14 @@ export function RechargeBrowser({
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-x-8 gap-y-8">
-        <section>
-          <h2 className="text-[11.5px] font-bold tracking-[0.14em] uppercase text-gold mb-3">
-            For study and quiet time
-          </h2>
-          {filteredStudy.length === 0 && (
-            <p className="text-muted text-sm mb-4">Nothing in this language yet.</p>
-          )}
-          {filteredStudy.map((e) => (
-            <EntryRow key={e.id} entry={e} />
-          ))}
-        </section>
+      {filtered.length === 0 && (
+        <p className="text-muted text-sm mb-4">Nothing in this language yet.</p>
+      )}
 
-        <section>
-          <h2 className="text-[11.5px] font-bold tracking-[0.14em] uppercase text-claret mb-3">
-            For worship and praise
-          </h2>
-          {filteredWorship.length === 0 && (
-            <p className="text-muted text-sm mb-4">Nothing in this language yet.</p>
-          )}
-          {filteredWorship.map((e) => (
-            <EntryRow key={e.id} entry={e} />
-          ))}
-        </section>
+      <div className="grid sm:grid-cols-2 gap-x-6">
+        {filtered.map((e) => (
+          <EntryRow key={e.id} entry={e} />
+        ))}
       </div>
     </div>
   );

@@ -3,20 +3,9 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { QA, findQa, findTheme, findModule, findSession, formatRef } from "@/lib/content/curriculum";
 import { SourceBlock } from "@/components/ui/source-block";
+import { prisma } from "@/lib/db";
 
-export function generateStaticParams() {
-  return QA.items.map((q) => ({ id: q.id }));
-}
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  const f = findQa(id);
-  return { title: f ? `Question ${f.n}: ${f.q}` : "Question" };
-}
+export const dynamic = "force-dynamic";
 
 function relLink(r: string) {
   if (r.startsWith("c") || r.startsWith("r")) {
@@ -32,10 +21,91 @@ function relLink(r: string) {
   return null;
 }
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const f = findQa(id);
+  if (f) return { title: `Question ${f.n}: ${f.q}` };
+  try {
+    const e = await prisma.qaEntry.findFirst({ where: { id, published: true } });
+    return { title: e ? e.question : "Question" };
+  } catch {
+    return { title: "Question" };
+  }
+}
+
 export default async function QaDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const f = findQa(id);
-  if (!f) notFound();
+
+  if (!f) {
+    let entry: Awaited<ReturnType<typeof prisma.qaEntry.findFirst>> = null;
+    let others: Awaited<ReturnType<typeof prisma.qaEntry.findMany>> = [];
+    try {
+      entry = await prisma.qaEntry.findFirst({ where: { id, published: true } });
+      if (entry) {
+        others = await prisma.qaEntry.findMany({
+          where: { category: entry.category, published: true, id: { not: entry.id } },
+          orderBy: { position: "asc" },
+        });
+      }
+    } catch {
+      entry = null;
+    }
+    if (!entry) notFound();
+
+    return (
+      <div className="mx-auto max-w-3xl px-4">
+        <div className="text-[11.5px] font-bold tracking-[0.13em] uppercase text-gold mt-4 mb-2">
+          {entry.category}
+        </div>
+        <h1 className="text-[26px] leading-[1.18] mb-3 font-display font-semibold">{entry.question}</h1>
+        <div className="bg-soft rounded-2xl p-3.5 px-4 text-[16.5px] leading-snug font-semibold my-1 mb-4">
+          {entry.answer}
+        </div>
+        {entry.explanation
+          .split("\n")
+          .filter(Boolean)
+          .map((x, i) => (
+            <p key={i} className="font-serif text-[17px] leading-relaxed mb-3.5">
+              {x}
+            </p>
+          ))}
+
+        {entry.scripture.trim() && (
+          <>
+            <h3 className="text-[11.5px] font-bold tracking-[0.14em] uppercase text-muted mt-6 mb-2.5 pb-1.5 border-b border-line">
+              Scripture
+            </h3>
+            <div className="font-serif text-[16.5px] leading-relaxed bg-card border border-line rounded-xl p-3.5 px-4">
+              {entry.scripture.split("\n").filter(Boolean).join(" · ")}
+            </div>
+          </>
+        )}
+
+        {others.length > 0 && (
+          <>
+            <h3 className="text-[11.5px] font-bold tracking-[0.14em] uppercase text-muted mt-6 mb-2.5 pb-1.5 border-b border-line">
+              More in this group
+            </h3>
+            {others.map((o) => (
+              <Link
+                key={o.id}
+                href={`/qa/${o.id}`}
+                className="block w-full text-left px-3.5 py-3 rounded-xl bg-card border border-line mb-2 font-semibold text-[15px] leading-snug"
+              >
+                {o.question}
+              </Link>
+            ))}
+          </>
+        )}
+        <div className="h-8" />
+      </div>
+    );
+  }
 
   const others = QA.items.filter((x) => x.cat === f.cat && x.id !== f.id);
   const links = (f.rel ?? []).map(relLink).filter(Boolean) as { href: string; label: string }[];

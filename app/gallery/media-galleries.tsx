@@ -132,7 +132,7 @@ function Lightbox({
   );
 }
 
-export function NewsGalleries({ photos, videos }: { photos: MediaItem[]; videos: MediaItem[] }) {
+export function MediaGalleries({ photos, videos }: { photos: MediaItem[]; videos: MediaItem[] }) {
   const [tab, setTab] = useState<"photos" | "videos">(photos.length > 0 ? "photos" : "videos");
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 

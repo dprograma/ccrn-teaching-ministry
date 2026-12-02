@@ -21,9 +21,8 @@ export default async function PastTalksPage() {
   return (
     <div className="mx-auto max-w-5xl px-4">
       <Banner
-        kicker="A growing archive"
         title="Past Talks"
-        emphasis="Individual messages given in the ministry — added as they are preached, so nothing taught once is lost."
+        emphasis="Individual messages given in the ministry and other life transforming messages"
       />
 
       {dbError && (

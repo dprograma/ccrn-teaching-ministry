@@ -2,10 +2,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SCHOOL, WORKSHOP } from "@/lib/content/curriculum";
 import { Banner } from "@/components/ui/banner";
+import { prisma } from "@/lib/db";
 
 export const metadata: Metadata = { title: "School of the Word" };
+export const dynamic = "force-dynamic";
 
 const TRACK_COLORS = ["#13294B", "#8C2F39", "#1E6B5B", "#6B3F8C"];
+const EXTRA_TRACK_COLORS = ["#8E6318", "#2A5A86", "#6B3F8C", "#2E6B3A", "#3F5166"];
 
 function TrackLink({
   href,
@@ -40,8 +43,15 @@ function TrackLink({
   );
 }
 
-export default function SchoolPage() {
+export default async function SchoolPage() {
   const totalClasses = SCHOOL.tracks.reduce((a, t) => a + t.classes, 0);
+
+  let extraTracks: Awaited<ReturnType<typeof getExtraTracks>> = [];
+  try {
+    extraTracks = await getExtraTracks();
+  } catch {
+    // Degrade gracefully — the static tracks below still render.
+  }
 
   return (
     <div className="mx-auto max-w-5xl px-4">
@@ -101,6 +111,18 @@ export default function SchoolPage() {
           meta={`${WORKSHOP.sessions.length} subjects · held three times a year`}
           blurb={WORKSHOP.intro}
         />
+
+        {extraTracks.map((t, i) => (
+          <TrackLink
+            key={t.id}
+            href={`/school/track/${t.id}`}
+            color={EXTRA_TRACK_COLORS[i % EXTRA_TRACK_COLORS.length]}
+            kicker={`Track ${5 + i} · ${t.level}`}
+            title={t.name}
+            meta={`${t.weeks.length} week${t.weeks.length === 1 ? "" : "s"} · ${t.weeks.reduce((a, w) => a + w._count.classes, 0)} classes`}
+            blurb={t.blurb}
+          />
+        ))}
       </div>
 
       <div className="bg-soft rounded-2xl p-4 px-[18px] my-4">
@@ -127,4 +149,12 @@ export default function SchoolPage() {
       <div className="h-8" />
     </div>
   );
+}
+
+function getExtraTracks() {
+  return prisma.schoolTrackEntry.findMany({
+    where: { published: true },
+    orderBy: { position: "asc" },
+    include: { weeks: { include: { _count: { select: { classes: true } } } } },
+  });
 }

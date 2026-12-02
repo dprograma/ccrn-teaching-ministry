@@ -2,15 +2,27 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { TEACHERS } from "@/lib/content/curriculum";
 import { Banner } from "@/components/ui/banner";
+import { prisma } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Teach the Teacher" };
+export const dynamic = "force-dynamic";
 
 const ACCENTS = [
   "#13294B", "#8C2F39", "#5B4B8A", "#1E6B5B", "#8E6318",
   "#2A5A86", "#6B3F8C", "#2E6B3A", "#3F5166",
 ];
 
-export default function TeachersPage() {
+export default async function TeachersPage() {
+  let extraModules: Awaited<ReturnType<typeof prisma.teacherModule.findMany>> = [];
+  try {
+    extraModules = await prisma.teacherModule.findMany({
+      where: { published: true },
+      orderBy: { position: "asc" },
+    });
+  } catch {
+    // Degrade gracefully — the nine static modules below still render.
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4">
       <Banner
@@ -51,6 +63,22 @@ export default function TeachersPage() {
               Module {m.n} · {m.lvl}
             </span>
             <h3 className="text-xl mt-1 mb-1 leading-tight font-display font-semibold">{m.t}</h3>
+            <p className="m-0 text-sm text-muted leading-relaxed">{m.purpose}</p>
+          </Link>
+        ))}
+        {extraModules.map((m, i) => (
+          <Link
+            key={m.id}
+            href={`/teachers/${m.id}`}
+            className="card-link block w-full text-left bg-card border border-line rounded-2xl p-[17px]"
+          >
+            <span
+              className="block text-[10.5px] font-bold tracking-[0.14em] uppercase"
+              style={{ color: ACCENTS[(TEACHERS.modules.length + i) % ACCENTS.length] }}
+            >
+              Module {TEACHERS.modules.length + 1 + i} · {m.level}
+            </span>
+            <h3 className="text-xl mt-1 mb-1 leading-tight font-display font-semibold">{m.title}</h3>
             <p className="m-0 text-sm text-muted leading-relaxed">{m.purpose}</p>
           </Link>
         ))}

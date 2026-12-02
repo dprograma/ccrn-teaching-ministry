@@ -8,9 +8,13 @@ const LINKS = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/past-talks", label: "Past Talks" },
   { href: "/admin/upcoming-talks", label: "Upcoming Talks" },
-  { href: "/admin/teachers", label: "Teach the Teacher" },
+  { href: "/admin/teachers", label: "Teach the Teacher — Roster" },
+  { href: "/admin/teacher-modules", label: "Teach the Teacher — Modules" },
+  { href: "/admin/qa", label: "Q & A" },
+  { href: "/admin/school-tracks", label: "School of the Word" },
   { href: "/admin/recharge-room", label: "Recharge Room" },
-  { href: "/admin/news", label: "News photos & videos" },
+  { href: "/admin/gallery", label: "Gallery" },
+  { href: "/admin/news", label: "News" },
 ];
 
 export function AdminShell({

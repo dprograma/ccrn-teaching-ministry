@@ -2,21 +2,20 @@ import type { Metadata } from "next";
 import { SITE } from "@/lib/content/curriculum";
 import { prisma } from "@/lib/db";
 import { Banner } from "@/components/ui/banner";
-import { NewsGalleries } from "./news-galleries";
 
 export const metadata: Metadata = { title: "News" };
 export const dynamic = "force-dynamic";
 
 export default async function NewsPage() {
-  let media: Awaited<ReturnType<typeof prisma.newsPhoto.findMany>> = [];
+  let dbItems: Awaited<ReturnType<typeof prisma.newsItem.findMany>> = [];
   try {
-    media = await prisma.newsPhoto.findMany({ orderBy: { position: "asc" } });
+    dbItems = await prisma.newsItem.findMany({
+      where: { published: true },
+      orderBy: { position: "asc" },
+    });
   } catch {
-    // The gallery degrades gracefully if the database isn't connected yet.
+    // Degrade gracefully — the static announcements below still render.
   }
-
-  const photos = media.filter((m) => m.type === "PHOTO");
-  const videos = media.filter((m) => m.type === "VIDEO");
 
   return (
     <div className="mx-auto max-w-5xl px-4">
@@ -43,12 +42,23 @@ export default async function NewsPage() {
             <p className="font-serif text-base leading-relaxed m-0">{n.b}</p>
           </div>
         ))}
+        {dbItems.map((n) => (
+          <div key={n.id} className="bg-card border border-line rounded-2xl p-[17px]">
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+              <span
+                className={`text-[10.5px] font-bold tracking-[0.11em] uppercase px-2.5 py-1 rounded-full bg-soft ${
+                  n.highlight ? "text-claret" : "text-gold"
+                }`}
+              >
+                {n.kicker}
+              </span>
+              <span className="text-[12.5px] text-muted font-semibold">{n.metaText}</span>
+            </div>
+            <h3 className="text-[19px] mb-1.5 leading-tight font-display font-semibold">{n.title}</h3>
+            <p className="font-serif text-base leading-relaxed m-0">{n.body}</p>
+          </div>
+        ))}
       </div>
-
-      <h2 className="text-[11.5px] font-bold tracking-[0.14em] uppercase text-muted mt-7 mb-2.5 pb-1.5 border-b border-line">
-        Photos & videos
-      </h2>
-      <NewsGalleries photos={photos} videos={videos} />
 
       <div className="h-8" />
     </div>

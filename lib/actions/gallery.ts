@@ -13,7 +13,7 @@ async function requireAdmin() {
   return session.user;
 }
 
-export async function addNewsPhoto(
+export async function addGalleryMedia(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
@@ -39,12 +39,12 @@ export async function addNewsPhoto(
     },
   });
 
-  revalidatePath("/admin/news");
-  revalidatePath("/news");
-  redirect("/admin/news");
+  revalidatePath("/admin/gallery");
+  revalidatePath("/gallery");
+  redirect("/admin/gallery");
 }
 
-export async function deleteNewsPhoto(
+export async function deleteGalleryMedia(
   id: string,
   _prevState: ActionState,
   _formData: FormData,
@@ -59,7 +59,7 @@ export async function deleteNewsPhoto(
       // best-effort cleanup
     }
   }
-  revalidatePath("/admin/news");
-  revalidatePath("/news");
+  revalidatePath("/admin/gallery");
+  revalidatePath("/gallery");
   return undefined;
 }

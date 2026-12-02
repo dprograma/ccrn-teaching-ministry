@@ -5,14 +5,18 @@ export const dynamic = "force-dynamic";
 
 async function counts() {
   try {
-    const [pastTalks, selah, photos, teachers, upcomingTalks] = await Promise.all([
+    const [pastTalks, selah, photos, teachers, upcomingTalks, teacherModules, qaEntries, schoolTracks, newsItems] = await Promise.all([
       prisma.teaching.count(),
       prisma.selahEntry.count(),
       prisma.newsPhoto.count(),
       prisma.teacher.count(),
       prisma.talkAssignment.count(),
+      prisma.teacherModule.count(),
+      prisma.qaEntry.count(),
+      prisma.schoolTrackEntry.count(),
+      prisma.newsItem.count(),
     ]);
-    return { pastTalks, selah, photos, teachers, upcomingTalks, ok: true as const };
+    return { pastTalks, selah, photos, teachers, upcomingTalks, teacherModules, qaEntries, schoolTracks, newsItems, ok: true as const };
   } catch {
     return {
       pastTalks: 0,
@@ -20,6 +24,10 @@ async function counts() {
       photos: 0,
       teachers: 0,
       upcomingTalks: 0,
+      teacherModules: 0,
+      qaEntries: 0,
+      schoolTracks: 0,
+      newsItems: 0,
       ok: false as const,
     };
   }
@@ -32,8 +40,12 @@ export default async function AdminDashboard() {
     { href: "/admin/past-talks", label: "Past Talks", count: c.pastTalks },
     { href: "/admin/upcoming-talks", label: "Upcoming Talks", count: c.upcomingTalks },
     { href: "/admin/teachers", label: "Teach the Teacher roster", count: c.teachers },
+    { href: "/admin/teacher-modules", label: "Teach the Teacher modules", count: c.teacherModules },
+    { href: "/admin/qa", label: "Q & A entries", count: c.qaEntries },
+    { href: "/admin/school-tracks", label: "School of the Word tracks", count: c.schoolTracks },
     { href: "/admin/recharge-room", label: "Recharge Room entries", count: c.selah },
-    { href: "/admin/news", label: "News photos", count: c.photos },
+    { href: "/admin/gallery", label: "Gallery media", count: c.photos },
+    { href: "/admin/news", label: "News announcements", count: c.newsItems },
   ];
 
   return (

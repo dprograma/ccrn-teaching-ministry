@@ -2,10 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { upload } from "@vercel/blob/client";
-import { addNewsPhoto } from "@/lib/actions/news-photos";
+import { addGalleryMedia } from "@/lib/actions/gallery";
 
-export function NewsUploadForm() {
-  const [state, formAction, pending] = useActionState(addNewsPhoto, undefined);
+export function GalleryUploadForm() {
+  const [state, formAction, pending] = useActionState(addGalleryMedia, undefined);
   const [url, setUrl] = useState("");
   const [mediaType, setMediaType] = useState<"PHOTO" | "VIDEO" | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -23,7 +23,7 @@ export function NewsUploadForm() {
     try {
       const result = await upload(file.name, file, {
         access: "public",
-        handleUploadUrl: "/api/news-upload",
+        handleUploadUrl: "/api/gallery-upload",
         onUploadProgress: ({ percentage }) => setUploadPct(percentage),
       });
       setUrl(result.url);

@@ -14,7 +14,7 @@ export function Banner({
   meta,
 }: {
   color?: string;
-  kicker: string;
+  kicker?: string;
   title: string;
   emphasis?: string;
   meta?: ReactNode;
@@ -22,9 +22,11 @@ export function Banner({
   return (
     <div className="relative bg-card border border-line rounded-2xl pl-6 pr-5 py-6 mt-4 mb-6 overflow-hidden">
       <div className="absolute left-0 top-0 bottom-0 w-1.5" style={{ background: color }} />
-      <div className="text-[11px] tracking-[0.2em] uppercase font-bold" style={{ color }}>
-        {kicker}
-      </div>
+      {kicker && (
+        <div className="text-[11px] tracking-[0.2em] uppercase font-bold" style={{ color }}>
+          {kicker}
+        </div>
+      )}
       <h1 className="text-[28px] sm:text-[32px] leading-[1.12] mt-2 mb-2 font-display font-semibold tracking-tight">
         {title}
       </h1>

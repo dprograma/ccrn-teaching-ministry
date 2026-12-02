@@ -22,11 +22,15 @@ model AdminUser {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  ebooks    EBook[]
-  teachings Teaching[]
-  selah     SelahEntry[]
-  photos    NewsPhoto[]
-  talks     TalkAssignment[]
+  ebooks         EBook[]
+  teachings      Teaching[]
+  selah          SelahEntry[]
+  photos         NewsPhoto[]
+  talks          TalkAssignment[]
+  teacherModules TeacherModule[]
+  qaEntries      QaEntry[]
+  schoolTracks   SchoolTrackEntry[]
+  newsItems      NewsItem[]
 }
 
 // ── eBooks ──────────────────────────────────────────────────────
@@ -190,4 +194,140 @@ model TalkAssignment {
   updatedAt   DateTime   @updatedAt
 
   @@index([scheduledAt])
+}
+
+// ── Teach the Teacher: additional admin-authored modules ──────────
+//
+// The public "Teach the Teacher" page always shows the nine static
+// curriculum modules unchanged; these are extra modules the committee
+// adds afterward, appended at the end of the list.
+
+model TeacherModule {
+  id          String  @id @default(cuid())
+  title       String
+  level       String
+  purpose     String
+  // Newline-separated lists, one item per line.
+  mustAbleTo  String  @db.Text
+  coreContent String  @db.Text
+  errors      String  @db.Text
+  practice    String  @db.Text
+  scripture   String  @db.Text
+  position    Int     @default(0)
+  published   Boolean @default(true)
+
+  createdById String?
+  createdBy   AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([published, position])
+}
+
+// ── Q&A: additional admin-authored entries ────────────────────────
+//
+// The public Q&A page always shows the existing static questions
+// unchanged, grouped by category; these are extra entries the
+// committee adds afterward, joining an existing category group or
+// starting a new one.
+
+model QaEntry {
+  id          String  @id @default(cuid())
+  category    String
+  question    String
+  answer      String  @db.Text
+  // Newline-separated paragraphs.
+  explanation String  @db.Text
+  // Newline-separated scripture references.
+  scripture   String  @db.Text
+  position    Int     @default(0)
+  published   Boolean @default(true)
+
+  createdById String?
+  createdBy   AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([category, position])
+}
+
+// ── School of the Word: additional admin-authored tracks ──────────
+//
+// The public School of the Word page always shows the existing static
+// tracks unchanged; these are extra tracks the committee adds
+// afterward, each with its own weeks and classes.
+
+model SchoolTrackEntry {
+  id        String  @id @default(cuid())
+  name      String
+  level     String
+  blurb     String  @db.Text
+  who       String
+  position  Int     @default(0)
+  published Boolean @default(true)
+
+  weeks SchoolWeekEntry[]
+
+  createdById String?
+  createdBy   AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([published, position])
+}
+
+model SchoolWeekEntry {
+  id       String           @id @default(cuid())
+  trackId  String
+  track    SchoolTrackEntry @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  title    String
+  position Int              @default(0)
+
+  classes SchoolClassEntry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([trackId, position])
+}
+
+model SchoolClassEntry {
+  id                String          @id @default(cuid())
+  weekId            String
+  week              SchoolWeekEntry @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  title             String
+  scripture         String
+  description       String          @db.Text
+  truthThatSetsFree Boolean         @default(false)
+  position          Int             @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([weekId, position])
+}
+
+// ── News: admin-authored announcements ────────────────────────────
+//
+// The public News page always shows the existing static announcements
+// unchanged; these are extra ones the committee adds afterward,
+// appended at the end. (Photos and videos moved to the separate
+// Gallery page/feature — see NewsPhoto above.)
+
+model NewsItem {
+  id        String  @id @default(cuid())
+  kicker    String // e.g. "Announcement", "Coming up"
+  metaText  String // e.g. "This week", "Date to be announced"
+  title     String
+  body      String  @db.Text
+  highlight Boolean @default(false) // claret-coloured kicker, like the existing "coming up" tag
+  position  Int     @default(0)
+  published Boolean @default(true)
+
+  createdById String?
+  createdBy   AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([published, position])
 }
