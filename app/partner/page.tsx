@@ -34,11 +34,6 @@ export default function PartnerPage() {
         emphasis="What you give supports the teaching, the training of teachers, the workshops and the materials this ministry produces and shares freely."
       />
 
-      <p className="font-serif text-[17px] leading-relaxed">
-        This page carries no pressure and no promise of return. Give as you are able, cheerfully,
-        as the Scriptures teach — nothing more is asked.
-      </p>
-
       <h2 className="text-[11.5px] font-bold tracking-[0.14em] uppercase text-muted mt-7 mb-2.5 pb-1.5 border-b border-line">
         Bank transfer
       </h2>

@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 async function counts() {
   try {
-    const [pastTalks, selah, photos, teachers, upcomingTalks, teacherModules, qaEntries, schoolTracks, newsItems] = await Promise.all([
+    const [pastTalks, selah, photos, teachers, upcomingTalks, teacherModules, qaEntries, schoolTracks, newsItems, contactMessages] = await Promise.all([
       prisma.teaching.count(),
       prisma.selahEntry.count(),
       prisma.newsPhoto.count(),
@@ -15,8 +15,9 @@ async function counts() {
       prisma.qaEntry.count(),
       prisma.schoolTrackEntry.count(),
       prisma.newsItem.count(),
+      prisma.contactMessage.count({ where: { status: "NEW" } }),
     ]);
-    return { pastTalks, selah, photos, teachers, upcomingTalks, teacherModules, qaEntries, schoolTracks, newsItems, ok: true as const };
+    return { pastTalks, selah, photos, teachers, upcomingTalks, teacherModules, qaEntries, schoolTracks, newsItems, contactMessages, ok: true as const };
   } catch {
     return {
       pastTalks: 0,
@@ -28,6 +29,7 @@ async function counts() {
       qaEntries: 0,
       schoolTracks: 0,
       newsItems: 0,
+      contactMessages: 0,
       ok: false as const,
     };
   }
@@ -46,6 +48,7 @@ export default async function AdminDashboard() {
     { href: "/admin/recharge-room", label: "Recharge Room entries", count: c.selah },
     { href: "/admin/gallery", label: "Gallery media", count: c.photos },
     { href: "/admin/news", label: "News announcements", count: c.newsItems },
+    { href: "/admin/contact", label: "New contact messages", count: c.contactMessages },
   ];
 
   return (

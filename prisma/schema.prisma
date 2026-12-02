@@ -31,6 +31,7 @@ model AdminUser {
   qaEntries      QaEntry[]
   schoolTracks   SchoolTrackEntry[]
   newsItems      NewsItem[]
+  contactReplies ContactMessage[]
 }
 
 // ── eBooks ──────────────────────────────────────────────────────
@@ -305,6 +306,49 @@ model SchoolClassEntry {
   updatedAt DateTime @updatedAt
 
   @@index([weekId, position])
+}
+
+// ── Contact: public messages + committee-configured contact details ──
+
+enum ContactPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ContactMessageStatus {
+  NEW
+  REPLIED
+}
+
+model ContactMessage {
+  id       String          @id @default(cuid())
+  name     String
+  title    String
+  email    String
+  priority ContactPriority @default(NORMAL)
+  content  String          @db.Text
+
+  status       ContactMessageStatus @default(NEW)
+  replyContent String?              @db.Text
+  repliedAt    DateTime?
+  repliedById  String?
+  repliedBy    AdminUser?           @relation(fields: [repliedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+}
+
+// Singleton row (fixed id "default") holding the committee's contact
+// details for the public Contact page and the admin notification address.
+model ContactSettings {
+  id               String   @id @default("default")
+  publicEmail      String?
+  whatsappNumber   String?
+  phoneNumber      String?
+  adminNotifyEmail String?
+  updatedAt        DateTime @updatedAt
 }
 
 // ── News: admin-authored announcements ────────────────────────────

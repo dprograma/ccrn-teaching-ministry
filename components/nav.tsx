@@ -47,7 +47,7 @@ export function Nav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`px-3 py-2 rounded-full text-[13.5px] font-medium transition-colors ${
+              className={`px-3 py-2 rounded-full text-[13.5px] font-medium whitespace-nowrap transition-colors ${
                 isActive(pathname, item.href)
                   ? "bg-soft text-gold"
                   : "text-ink/80 hover:bg-soft hover:text-ink"

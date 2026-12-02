@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/admin/recharge-room", label: "Recharge Room" },
   { href: "/admin/gallery", label: "Gallery" },
   { href: "/admin/news", label: "News" },
+  { href: "/admin/contact", label: "Contact" },
 ];
 
 export function AdminShell({
