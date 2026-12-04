@@ -146,11 +146,25 @@ model SelahEntry {
   @@index([isDefault])
 }
 
-// ── News photos & videos ────────────────────────────────────────
+// ── Gallery: photos & videos, grouped into admin-defined categories ──
 
 enum NewsMediaType {
   PHOTO
   VIDEO
+}
+
+model GalleryCategory {
+  id       String @id @default(cuid())
+  name     String
+  slug     String @unique
+  position Int    @default(0)
+
+  media NewsPhoto[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([position])
 }
 
 model NewsPhoto {
@@ -160,9 +174,14 @@ model NewsPhoto {
   caption  String?
   position Int           @default(0)
 
+  categoryId String?
+  category   GalleryCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
   createdById String?
   createdBy   AdminUser? @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime   @default(now())
+
+  @@index([categoryId, position])
 }
 
 // ── Teach the Teacher: roster + Upcoming Talks ──────────────────

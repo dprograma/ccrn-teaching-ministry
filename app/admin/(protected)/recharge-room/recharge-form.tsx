@@ -123,7 +123,7 @@ export function RechargeForm({
           accept="audio/*"
           onChange={handleFileChange}
           disabled={uploading}
-          className="w-full text-sm"
+          className="block w-full text-[13px] text-ink file:mr-3 file:px-4 file:py-2.5 file:rounded-full file:border-0 file:bg-navy file:text-white file:font-semibold file:text-[13px] file:cursor-pointer hover:file:bg-navy/90 cursor-pointer disabled:opacity-60"
         />
         {uploadError && <p className="text-claret text-[12.5px] mt-1">{uploadError}</p>}
       </div>

@@ -1,20 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
-type MediaItem = {
+export type MediaItem = {
   id: string;
   url: string;
   caption: string | null;
+  type: "PHOTO" | "VIDEO";
 };
 
-function GridItem({ item, onOpen, kind }: { item: MediaItem; onOpen: () => void; kind: "photo" | "video" }) {
+function GridItem({ item, onOpen }: { item: MediaItem; onOpen: () => void }) {
+  const isVideo = item.type === "VIDEO";
   return (
     <button
       onClick={onOpen}
       className="group relative rounded-xl overflow-hidden border border-line bg-card text-left transition-shadow duration-150 hover:shadow-md"
     >
-      {kind === "video" ? (
+      {isVideo ? (
         <video
           src={item.url}
           className="w-full aspect-square object-cover"
@@ -30,7 +32,7 @@ function GridItem({ item, onOpen, kind }: { item: MediaItem; onOpen: () => void;
           className="w-full aspect-square object-cover transition-transform duration-200 group-hover:scale-105"
         />
       )}
-      {kind === "video" && (
+      {isVideo && (
         <span className="absolute inset-0 grid place-items-center bg-navy/10 transition-colors group-hover:bg-navy/20">
           <span className="w-10 h-10 rounded-full bg-white/90 grid place-items-center shadow">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="var(--navy)">
@@ -50,13 +52,11 @@ function GridItem({ item, onOpen, kind }: { item: MediaItem; onOpen: () => void;
 
 function Lightbox({
   items,
-  kind,
   index,
   onClose,
   onNavigate,
 }: {
   items: MediaItem[];
-  kind: "photo" | "video";
   index: number;
   onClose: () => void;
   onNavigate: (i: number) => void;
@@ -78,6 +78,7 @@ function Lightbox({
   }, [index, items.length, onClose, onNavigate]);
 
   if (!item) return null;
+  const isVideo = item.type === "VIDEO";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
@@ -117,7 +118,7 @@ function Lightbox({
         )}
 
         <div className="bg-card rounded-2xl overflow-hidden">
-          {kind === "video" ? (
+          {isVideo ? (
             <video src={item.url} controls autoPlay className="w-full max-h-[75vh]" />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
@@ -132,61 +133,20 @@ function Lightbox({
   );
 }
 
-export function MediaGalleries({ photos, videos }: { photos: MediaItem[]; videos: MediaItem[] }) {
-  const [tab, setTab] = useState<"photos" | "videos">(photos.length > 0 ? "photos" : "videos");
+export function MediaGrid({ items }: { items: MediaItem[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  const items = useMemo(() => (tab === "photos" ? photos : videos), [tab, photos, videos]);
-
-  if (photos.length === 0 && videos.length === 0) {
-    return (
-      <div className="border border-dashed border-line rounded-2xl p-5 text-center text-muted text-sm leading-relaxed mt-3">
-        Photographs and videos from our programmes will appear here once the committee adds them
-        through the admin area.
-      </div>
-    );
-  }
-
   return (
-    <div className="mt-3">
-      <div className="flex gap-2 mb-4">
-        {photos.length > 0 && (
-          <button
-            onClick={() => setTab("photos")}
-            className={`px-4 py-2 rounded-full text-[13px] font-semibold border transition-colors ${
-              tab === "photos" ? "bg-navy text-white border-navy" : "bg-card border-line text-ink hover:bg-soft"
-            }`}
-          >
-            Photos ({photos.length})
-          </button>
-        )}
-        {videos.length > 0 && (
-          <button
-            onClick={() => setTab("videos")}
-            className={`px-4 py-2 rounded-full text-[13px] font-semibold border transition-colors ${
-              tab === "videos" ? "bg-navy text-white border-navy" : "bg-card border-line text-ink hover:bg-soft"
-            }`}
-          >
-            Videos ({videos.length})
-          </button>
-        )}
-      </div>
-
+    <div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {items.map((item, i) => (
-          <GridItem
-            key={item.id}
-            item={item}
-            kind={tab === "photos" ? "photo" : "video"}
-            onOpen={() => setOpenIndex(i)}
-          />
+          <GridItem key={item.id} item={item} onOpen={() => setOpenIndex(i)} />
         ))}
       </div>
 
       {openIndex !== null && (
         <Lightbox
           items={items}
-          kind={tab === "photos" ? "photo" : "video"}
           index={openIndex}
           onClose={() => setOpenIndex(null)}
           onNavigate={setOpenIndex}
