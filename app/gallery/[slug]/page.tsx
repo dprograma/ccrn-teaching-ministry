@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { Banner } from "@/components/ui/banner";
 import { MediaGrid } from "../media-galleries";
+import { TypeFilter } from "../type-filter";
 
 export const dynamic = "force-dynamic";
 
@@ -36,12 +37,26 @@ export async function generateMetadata({
 
 export default async function GalleryCategoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ type?: string }>;
 }) {
   const { slug } = await params;
+  const { type } = await searchParams;
+  const activeType = type === "photo" || type === "video" ? type : undefined;
+
   const section = await getSection(slug);
   if (!section || section.items.length === 0) notFound();
+
+  const totalPhotos = section.items.filter((m) => m.type === "PHOTO").length;
+  const totalVideos = section.items.filter((m) => m.type === "VIDEO").length;
+
+  const items = section.items.filter((m) => {
+    if (activeType === "photo") return m.type === "PHOTO";
+    if (activeType === "video") return m.type === "VIDEO";
+    return true;
+  });
 
   return (
     <div className="mx-auto max-w-5xl px-4">
@@ -57,16 +72,27 @@ export default async function GalleryCategoryPage({
 
       <Banner kicker="Photos & videos" title={section.name} />
 
-      <div className="mt-3">
+      <TypeFilter
+        basePath={`/gallery/${slug}`}
+        active={activeType}
+        photoCount={totalPhotos}
+        videoCount={totalVideos}
+      />
+
+      {items.length === 0 ? (
+        <div className="border border-dashed border-line rounded-2xl p-5 text-center text-muted text-sm leading-relaxed">
+          {activeType === "photo" ? "No photos in this category." : "No videos in this category."}
+        </div>
+      ) : (
         <MediaGrid
-          items={section.items.map((m) => ({
+          items={items.map((m) => ({
             id: m.id,
             url: m.url,
             caption: m.caption,
             type: m.type,
           }))}
         />
-      </div>
+      )}
 
       <div className="h-8" />
     </div>
