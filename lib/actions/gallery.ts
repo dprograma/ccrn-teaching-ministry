@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { deleteBlob } from "@/lib/blob";
+import { destroyCloudinaryAsset } from "@/lib/cloudinary";
 import type { ActionState } from "@/lib/action-state";
 import type { NewsMediaType } from "@prisma/client";
 
@@ -83,11 +84,11 @@ export async function addGalleryMedia(
 ): Promise<ActionState> {
   const user = await requireAdmin();
 
-  // The photos/videos are uploaded directly from the browser to Blob
-  // storage (see GalleryUploadForm + /api/gallery-upload) — this action
-  // only ever receives the resulting URLs, never the files themselves, so
-  // there is no server-action body-size limit to run into with real video.
-  let items: { url: string; mediaType: string }[];
+  // The photos/videos are uploaded directly from the browser to Cloudinary
+  // (see GalleryUploadForm + /api/cloudinary-sign) — this action only ever
+  // receives the resulting URLs, never the files themselves, so there is
+  // no server-action body-size limit to run into with real video.
+  let items: { url: string; publicId: string; mediaType: string }[];
   try {
     items = JSON.parse((formData.get("items") as string) || "[]");
   } catch {
@@ -107,6 +108,7 @@ export async function addGalleryMedia(
   await prisma.newsPhoto.createMany({
     data: items.map((item, i) => ({
       url: item.url,
+      publicId: item.publicId,
       type: (item.mediaType === "VIDEO" ? "VIDEO" : "PHOTO") as NewsMediaType,
       caption,
       position: count + i,
@@ -141,12 +143,15 @@ export async function deleteGalleryMedia(
   await requireAdmin();
   const existing = await prisma.newsPhoto.findUnique({ where: { id } });
   await prisma.newsPhoto.delete({ where: { id } });
-  if (existing?.url) {
-    try {
+  try {
+    if (existing?.publicId) {
+      await destroyCloudinaryAsset(existing.publicId, existing.type === "VIDEO" ? "video" : "image");
+    } else if (existing?.url) {
+      // Legacy media uploaded before the move to Cloudinary.
       await deleteBlob(existing.url);
-    } catch {
-      // best-effort cleanup
     }
+  } catch {
+    // best-effort cleanup
   }
   revalidatePath("/admin/gallery");
   revalidatePath("/gallery");

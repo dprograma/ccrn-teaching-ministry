@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { upload } from "@vercel/blob/client";
+import { uploadToCloudinary } from "@/lib/cloudinary-client";
 import { saveRechargeEntry } from "@/lib/actions/recharge-room";
 
 export function RechargeForm({
@@ -20,6 +20,7 @@ export function RechargeForm({
 }) {
   const [state, formAction, pending] = useActionState(saveRechargeEntry, undefined);
   const [audioUrl, setAudioUrl] = useState(entry?.audioUrl ?? "");
+  const [publicId, setPublicId] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadPct, setUploadPct] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -31,12 +32,9 @@ export function RechargeForm({
     setUploading(true);
     setUploadPct(0);
     try {
-      const result = await upload(file.name, file, {
-        access: "public",
-        handleUploadUrl: "/api/recharge-upload",
-        onUploadProgress: ({ percentage }) => setUploadPct(percentage),
-      });
+      const result = await uploadToCloudinary(file, "recharge-room", setUploadPct);
       setAudioUrl(result.url);
+      setPublicId(result.publicId);
     } catch (err) {
       setUploadError((err as Error).message || "Could not upload the recording.");
     } finally {
@@ -48,6 +46,7 @@ export function RechargeForm({
     <form action={formAction} className="space-y-5 max-w-xl">
       {entry && <input type="hidden" name="id" value={entry.id} />}
       <input type="hidden" name="audioUrl" value={audioUrl} />
+      <input type="hidden" name="publicId" value={publicId} />
 
       <div>
         <label className="block text-[13px] font-semibold mb-1.5">Title</label>

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { deleteBlob } from "@/lib/blob";
+import { destroyCloudinaryAsset } from "@/lib/cloudinary";
 import type { ActionState } from "@/lib/action-state";
 
 async function requireAdmin() {
@@ -41,15 +42,18 @@ export async function saveRechargeEntry(
     return { error: "The background song must be published." };
   }
 
-  // The audio file is uploaded directly from the browser to Blob storage
-  // (see RechargeForm + /api/recharge-upload) — this action only ever
+  // The audio file is uploaded directly from the browser to Cloudinary
+  // (see RechargeForm + /api/cloudinary-sign) — this action only ever
   // receives the resulting URL, never the file itself, so there is no
   // server-action body-size limit to run into with a real recording.
   const uploadedAudioUrl = (formData.get("audioUrl") as string)?.trim();
+  const uploadedPublicId = (formData.get("publicId") as string)?.trim();
   let audioUrl: string | null = uploadedAudioUrl || null;
+  let publicId: string | null = uploadedPublicId || null;
   if (!audioUrl && id) {
     const existing = await prisma.selahEntry.findUnique({ where: { id } });
     audioUrl = existing?.audioUrl ?? null;
+    publicId = existing?.publicId ?? null;
   }
   if (!audioUrl) return { error: "Upload the ministry's recording." };
 
@@ -61,6 +65,7 @@ export async function saveRechargeEntry(
     sourceType: "HOSTED" as const,
     embedUrl: null,
     audioUrl,
+    publicId,
     published,
   };
 
@@ -97,9 +102,14 @@ export async function deleteRechargeEntry(
   await requireAdmin();
   const existing = await prisma.selahEntry.findUnique({ where: { id } });
   await prisma.selahEntry.delete({ where: { id } });
-  if (existing?.sourceType === "HOSTED" && existing.audioUrl) {
+  if (existing?.sourceType === "HOSTED") {
     try {
-      await deleteBlob(existing.audioUrl);
+      if (existing.publicId) {
+        await destroyCloudinaryAsset(existing.publicId, "video");
+      } else if (existing.audioUrl) {
+        // Legacy recording uploaded before the move to Cloudinary.
+        await deleteBlob(existing.audioUrl);
+      }
     } catch {
       // best-effort cleanup; the row is already gone either way
     }

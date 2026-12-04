@@ -131,6 +131,10 @@ model SelahEntry {
   sourceType  SelahSourceType
   embedUrl    String? // required when sourceType = EMBED
   audioUrl    String? // required when sourceType = HOSTED (our own storage)
+  // Cloudinary public_id for audioUrl, so it can be deleted precisely.
+  // Null for entries uploaded before the move to Cloudinary (legacy Blob
+  // files are still deleted by URL — see lib/blob.ts).
+  publicId    String?
   position    Int             @default(0)
   published   Boolean         @default(false)
   // The one entry (if any) that plays as the site's background music.
@@ -170,6 +174,10 @@ model GalleryCategory {
 model NewsPhoto {
   id       String        @id @default(cuid())
   url      String
+  // Cloudinary public_id, so it can be deleted precisely. Null for media
+  // uploaded before the move to Cloudinary (legacy Blob files are still
+  // deleted by URL — see lib/blob.ts).
+  publicId String?
   type     NewsMediaType @default(PHOTO)
   caption  String?
   position Int           @default(0)

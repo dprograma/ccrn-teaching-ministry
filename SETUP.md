@@ -10,7 +10,8 @@ Copy `.env.example` to `.env` locally, and set the same names in Vercel
 | `DATABASE_URL` | Neon dashboard → pooled connection string |
 | `DIRECT_URL` | Neon dashboard → direct (non-pooled) connection string, used only for migrations |
 | `AUTH_SECRET` | Run `npx auth secret` locally and paste the result |
-| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob → create a store, copy the token |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Cloudinary dashboard → Settings → API Keys (Gallery photos/videos + Recharge Room audio uploads) |
+| `BLOB_READ_WRITE_TOKEN` | Vercel → Storage → Blob → create a store, copy the token. Legacy only — kept so admins can delete media uploaded before the move to Cloudinary; no longer used for new uploads |
 | `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` / `PAYSTACK_SECRET_KEY` | Not needed until the Partner-with-us phase |
 | `NEXT_PUBLIC_FLUTTERWAVE_PUBLIC_KEY` / `FLUTTERWAVE_SECRET_KEY` | Not needed until the Partner-with-us phase |
 

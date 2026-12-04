@@ -1,14 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { upload } from "@vercel/blob/client";
+import { uploadToCloudinary } from "@/lib/cloudinary-client";
 import { addGalleryMedia } from "@/lib/actions/gallery";
 
 const MAX_FILES = 20;
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB per photo
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024; // 200 MB per video
 
-type UploadedItem = { url: string; mediaType: "PHOTO" | "VIDEO" };
+type UploadedItem = { url: string; publicId: string; mediaType: "PHOTO" | "VIDEO" };
 
 export function GalleryUploadForm({ categories }: { categories: { id: string; name: string }[] }) {
   const [state, formAction, pending] = useActionState(addGalleryMedia, undefined);
@@ -48,13 +48,14 @@ export function GalleryUploadForm({ categories }: { categories: { id: string; na
     try {
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        const result = await upload(file.name, file, {
-          access: "public",
-          handleUploadUrl: "/api/gallery-upload",
-          onUploadProgress: ({ percentage }) =>
-            setProgress({ done: i, total: files.length, pct: percentage }),
+        const result = await uploadToCloudinary(file, "gallery", (pct) =>
+          setProgress({ done: i, total: files.length, pct }),
+        );
+        uploaded.push({
+          url: result.url,
+          publicId: result.publicId,
+          mediaType: result.resourceType === "video" ? "VIDEO" : "PHOTO",
         });
-        uploaded.push({ url: result.url, mediaType: file.type.startsWith("video/") ? "VIDEO" : "PHOTO" });
         setProgress({ done: i + 1, total: files.length, pct: 0 });
       }
       setItems(uploaded);
