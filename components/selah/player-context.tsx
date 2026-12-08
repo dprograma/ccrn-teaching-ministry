@@ -48,7 +48,7 @@ type PlayerState = {
 };
 
 type PlayerApi = PlayerState & {
-  play: (entry: PlayableEntry) => void;
+  play: (entry: PlayableEntry, startPlaying?: boolean) => void;
   toggle: () => void;
   stop: () => void;
   clear: () => void;
@@ -65,6 +65,14 @@ function loadStored(): { entry: PlayableEntry | null; volume: number; playing: b
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { entry: null, volume: 80, playing: false };
     const parsed = JSON.parse(raw);
+    if (!("playing" in parsed)) {
+      // Predates persisting playback state — restoring it would show the
+      // player bar stuck in a broken, uncontrollable state (kind was never
+      // set, so the bar can neither play it nor offer a real "Open" link).
+      // Treat it as nothing stored so the Recharge Room can offer the
+      // background track fresh, same as a first-time visitor.
+      return { entry: null, volume: parsed.volume ?? 80, playing: false };
+    }
     return {
       entry: parsed.entry ?? null,
       volume: parsed.volume ?? 80,
@@ -161,7 +169,11 @@ export function PlayerProvider({
   }, []);
 
   const play = useCallback(
-    (entry: PlayableEntry) => {
+    // startPlaying=false primes the right player (kind set, audio src
+    // loaded) without actually starting it — used to restore a track the
+    // visitor had paused, so the bar shows a working Play button instead of
+    // falling through to the uncontrollable "Open" link.
+    (entry: PlayableEntry, startPlaying: boolean = true) => {
       // Stop whatever is currently playing first.
       audioRef.current?.pause();
       ytRef.current?.pauseVideo();
@@ -174,22 +186,24 @@ export function PlayerProvider({
         if (audio) {
           audio.src = entry.audioUrl;
           audio.volume = volume / 100;
-          audio
-            .play()
-            .then(() => setPlaying(true))
-            .catch(() => {
-              // Autoplay was blocked (no user gesture yet — e.g. the very
-              // first page load). Start as soon as the visitor interacts
-              // with the page at all, anywhere.
-              const resume = () => {
-                audio
-                  .play()
-                  .then(() => setPlaying(true))
-                  .catch(() => {});
-              };
-              window.addEventListener("pointerdown", resume, { once: true });
-              window.addEventListener("keydown", resume, { once: true });
-            });
+          if (startPlaying) {
+            audio
+              .play()
+              .then(() => setPlaying(true))
+              .catch(() => {
+                // Autoplay was blocked (no user gesture yet — e.g. the very
+                // first page load). Start as soon as the visitor interacts
+                // with the page at all, anywhere.
+                const resume = () => {
+                  audio
+                    .play()
+                    .then(() => setPlaying(true))
+                    .catch(() => {});
+                };
+                window.addEventListener("pointerdown", resume, { once: true });
+                window.addEventListener("keydown", resume, { once: true });
+              });
+          }
         }
         return;
       }
@@ -198,7 +212,7 @@ export function PlayerProvider({
         const id = youtubeId(entry.embedUrl);
         if (id) {
           setKind("youtube");
-          ensureYtPlayer(id);
+          if (startPlaying) ensureYtPlayer(id);
           return;
         }
         // Non-YouTube embed (e.g. Spotify): we can't drive playback from the
@@ -206,7 +220,9 @@ export function PlayerProvider({
         // visitor to the official page instead of faking a player.
         setKind("external");
         setPlaying(false);
-        window.open(entry.embedUrl, "_blank", "noopener,noreferrer");
+        if (startPlaying) {
+          window.open(entry.embedUrl, "_blank", "noopener,noreferrer");
+        }
       }
     },
     [ensureYtPlayer, volume],
@@ -226,10 +242,7 @@ export function PlayerProvider({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration restore from localStorage, see comment above
     setVolumeState(stored.volume);
     if (stored.entry) {
-      setCurrent(stored.entry);
-      if (stored.playing && !pathname?.startsWith("/admin")) {
-        play(stored.entry);
-      }
+      play(stored.entry, stored.playing && !pathname?.startsWith("/admin"));
     }
     setHydrated(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only ever run once, on mount
