@@ -1,4 +1,5 @@
 import { Crest } from "@/components/crest";
+import { ChristmasIntro } from "@/components/christmas-intro";
 import { Tile } from "@/components/ui/tile";
 import { SITE, COMMUNITY } from "@/lib/content/curriculum";
 
@@ -52,6 +53,7 @@ const icon = {
 export default function Home() {
   return (
     <div>
+      <ChristmasIntro />
       <div className="bg-gradient-to-b from-navy2 to-navy text-[#F0EADC] rounded-b-[26px] px-5 pt-8 pb-10 text-center relative overflow-hidden">
         <div className="max-w-2xl mx-auto">
           <Crest className="w-[62px] h-[62px] mx-auto mb-2.5 text-[#F0EADC]" />

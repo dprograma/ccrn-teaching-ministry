@@ -110,3 +110,90 @@ h1, h2, h3, h4 {
     display: none !important;
   }
 }
+
+/* ===== Christmas gift-opening homepage intro (seasonal, see
+   components/christmas-intro.tsx for the expiry date) ===== */
+.xmas-gift { position: relative; width: 180px; height: 160px; }
+
+.xmas-box-body {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 108px;
+  background: #A4242C; border-radius: 10px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .5);
+}
+.xmas-box-body::before {
+  content: ""; position: absolute; inset-block: 0; left: 50%; width: 22px;
+  transform: translateX(-50%); background: var(--goldl);
+}
+
+.xmas-flap {
+  position: absolute; bottom: 108px; width: 92px; height: 30px;
+  background: #A4242C; border-radius: 8px 8px 0 0;
+  transition: transform .8s cubic-bezier(.2, .9, .3, 1.2), opacity .8s ease;
+}
+.xmas-flap.xmas-left { left: 0; transform-origin: bottom right; }
+.xmas-flap.xmas-right { right: 0; transform-origin: bottom left; }
+.xmas-burst .xmas-flap.xmas-left { transform: rotate(-78deg) translate(-6px, 4px); opacity: .92; }
+.xmas-burst .xmas-flap.xmas-right { transform: rotate(78deg) translate(6px, 4px); opacity: .92; }
+
+.xmas-lid-wrap {
+  position: absolute; bottom: 100px; left: 50%; width: 196px;
+  transform: translateX(-50%);
+  transition: transform 1.1s cubic-bezier(.3, .6, .3, 1), opacity .9s ease .1s;
+}
+.xmas-burst .xmas-lid-wrap { transform: translate(-50%, -260px) rotate(-30deg); opacity: 0; }
+.xmas-lid-top { height: 22px; border-radius: 8px; background: #7E1C22; position: relative; }
+.xmas-lid-top::before {
+  content: ""; position: absolute; inset-block: 0; left: 50%; width: 24px;
+  transform: translateX(-50%); background: var(--goldl);
+}
+.xmas-bow { width: 60px; height: 40px; margin: -14px auto 0; display: block; }
+
+.xmas-idle .xmas-gift { animation: xmas-wiggle 1.1s ease-in-out infinite; }
+@keyframes xmas-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3deg); }
+  75% { transform: rotate(3deg); }
+}
+
+.xmas-confetti-piece { position: absolute; left: 50%; top: 46%; width: 9px; height: 14px; opacity: 0; }
+.xmas-burst .xmas-confetti-piece { animation: xmas-confetti-burst 1.8s ease-out forwards; }
+@keyframes xmas-confetti-burst {
+  0%   { opacity: 0; transform: translate(-50%, -50%) translate(0, 0) rotate(0deg) scale(.4); }
+  12%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); }
+}
+
+.xmas-balloon { position: absolute; left: 50%; top: 52%; opacity: 0; }
+.xmas-burst .xmas-balloon { animation: xmas-balloon-rise 2.6s cubic-bezier(.25, .6, .3, 1) forwards; }
+@keyframes xmas-balloon-rise {
+  0%   { opacity: 0; transform: translate(-50%, -50%) translate(var(--bx), 0) scale(.5); }
+  10%  { opacity: 1; }
+  100% { opacity: .97; transform: translate(-50%, -50%) translate(calc(var(--bx) + var(--sway)), var(--rise)) scale(1); }
+}
+
+.xmas-hamper { position: absolute; bottom: 14%; opacity: 0; transform: scale(.4); }
+.xmas-burst .xmas-hamper { animation: xmas-hamper-pop .8s cubic-bezier(.3, 1.4, .4, 1) .5s forwards; }
+@keyframes xmas-hamper-pop {
+  0%   { opacity: 0; transform: scale(.3) translateY(20px); }
+  70%  { opacity: 1; transform: scale(1.08) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.xmas-card-in { animation: xmas-card-in .7s ease forwards; }
+@keyframes xmas-card-in {
+  0%   { opacity: 0; transform: translateY(14px) scale(.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-idle .xmas-gift,
+  .xmas-flap,
+  .xmas-lid-wrap,
+  .xmas-confetti-piece,
+  .xmas-balloon,
+  .xmas-hamper,
+  .xmas-card-in {
+    animation: none !important;
+    transition: none !important;
+  }
+}
