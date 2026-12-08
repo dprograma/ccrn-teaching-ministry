@@ -59,21 +59,25 @@ const PlayerContext = createContext<PlayerApi | null>(null);
 
 const STORAGE_KEY = "selah_player_v1";
 
-function loadStored(): { entry: PlayableEntry | null; volume: number } {
-  if (typeof window === "undefined") return { entry: null, volume: 80 };
+function loadStored(): { entry: PlayableEntry | null; volume: number; playing: boolean } {
+  if (typeof window === "undefined") return { entry: null, volume: 80, playing: false };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { entry: null, volume: 80 };
+    if (!raw) return { entry: null, volume: 80, playing: false };
     const parsed = JSON.parse(raw);
-    return { entry: parsed.entry ?? null, volume: parsed.volume ?? 80 };
+    return {
+      entry: parsed.entry ?? null,
+      volume: parsed.volume ?? 80,
+      playing: parsed.playing ?? false,
+    };
   } catch {
-    return { entry: null, volume: 80 };
+    return { entry: null, volume: 80, playing: false };
   }
 }
 
-function persist(entry: PlayableEntry | null, volume: number) {
+function persist(entry: PlayableEntry | null, volume: number, playing: boolean) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ entry, volume }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ entry, volume, playing }));
   } catch {
     // ignore (private browsing, quota, etc.)
   }
@@ -119,8 +123,8 @@ export function PlayerProvider({
   const pendingVideoId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (hydrated) persist(current, volume);
-  }, [current, volume, hydrated]);
+    if (hydrated) persist(current, volume, playing);
+  }, [current, volume, playing, hydrated]);
 
   const ensureYtPlayer = useCallback((videoId: string) => {
     loadYouTubeApi(() => {
@@ -208,27 +212,42 @@ export function PlayerProvider({
     [ensureYtPlayer, volume],
   );
 
-  // Restore the last choice on mount, paused — never auto-play over a
-  // choice the visitor already made. This has to run in an effect (not
+  // Restore the last choice on mount. This has to run in an effect (not
   // during render) since the stored value can only differ from the
   // server-rendered default after hydration, or React would flag a
   // client/server mismatch.
   //
-  // If there's nothing stored, fall back to the site's background song
-  // (passed down from the server) and try to start it automatically —
-  // except in the admin area, which should stay quiet.
+  // If the visitor was actively playing something when they last left (or
+  // reloaded) the site, keep it going — it should carry on across every
+  // page load until they pause or close it themselves. The admin area stays
+  // quiet either way, since it has no player bar to control it from.
   useEffect(() => {
     const stored = loadStored();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration restore from localStorage, see comment above
     setVolumeState(stored.volume);
     if (stored.entry) {
       setCurrent(stored.entry);
-    } else if (initialTrack && !pathname?.startsWith("/admin")) {
-      play(initialTrack);
+      if (stored.playing && !pathname?.startsWith("/admin")) {
+        play(stored.entry);
+      }
     }
     setHydrated(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only ever run once, on mount
   }, []);
+
+  // The Recharge Room is the one place the background track is allowed to
+  // start on its own: if nothing is already loaded when that page is
+  // reached (first load or a later client-side visit), and a default
+  // track is available, start it. Elsewhere, playback only ever continues
+  // from what the visitor already started — it never begins on its own.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (current) return;
+    if (!initialTrack) return;
+    if (!pathname?.startsWith("/recharge-room")) return;
+    const t = setTimeout(() => play(initialTrack), 0);
+    return () => clearTimeout(t);
+  }, [pathname, hydrated, current, initialTrack, play]);
 
   const toggle = useCallback(() => {
     if (kind === "audio") {
